@@ -106,13 +106,13 @@ export function ChatWidget({ role }: { role: Role }) {
         <section
           role="dialog"
           aria-label="Asisten AI"
-          className="fixed z-50 right-4 bottom-36 md:bottom-24 flex flex-col w-[min(380px,calc(100vw-2rem))] h-[min(520px,calc(100vh-11rem))] rounded-2xl border bg-card shadow-card overflow-hidden"
+          className="fixed z-50 right-4 bottom-36 md:bottom-24 flex flex-col w-[min(380px,calc(100vw-2rem))] h-[min(520px,calc(100vh-11rem))] border border-foreground/25 bg-card shadow-card overflow-hidden"
         >
           <header className="flex items-center justify-between gap-2 bg-sidebar text-sidebar-foreground px-4 py-3">
             <div className="flex items-center gap-2 font-semibold min-w-0">
               <Bot className="h-5 w-5 shrink-0 text-sidebar-primary" />
-              <span className="truncate">Si Bukti</span>
-              <span className="rounded-full bg-sidebar-accent px-2 py-0.5 text-[11px] font-medium">
+              <span className="font-display truncate">Si Bukti</span>
+              <span className="label-mono rounded-sm bg-sidebar-primary px-1.5 py-1 text-sidebar-primary-foreground">
                 {ui.label}
               </span>
             </div>
@@ -146,7 +146,7 @@ export function ChatWidget({ role }: { role: Role }) {
                     <button
                       key={s}
                       onClick={() => void kirim(s)}
-                      className="rounded-full border px-3 py-1 text-xs hover:bg-accent"
+                      className="rounded-sm border border-foreground/30 px-3 py-1.5 text-left text-xs hover:bg-accent"
                     >
                       {s}
                     </button>
@@ -158,7 +158,7 @@ export function ChatWidget({ role }: { role: Role }) {
               <div key={i} className={m.dari === "user" ? "flex justify-end" : "flex"}>
                 <div
                   className={
-                    "max-w-[88%] rounded-2xl px-3 py-2 " +
+                    "max-w-[88%] rounded-md px-3 py-2 " +
                     (m.dari === "user"
                       ? "bg-primary text-primary-foreground"
                       : m.error
@@ -187,7 +187,7 @@ export function ChatWidget({ role }: { role: Role }) {
             ))}
             {loading && (
               <div className="flex">
-                <div className="rounded-2xl bg-muted px-3 py-2 text-muted-foreground" role="status">
+                <div className="rounded-md bg-muted px-3 py-2 text-muted-foreground" role="status">
                   Bentar, lagi buka-buka berkas…
                 </div>
               </div>
@@ -223,9 +223,9 @@ export function ChatWidget({ role }: { role: Role }) {
         onClick={() => setBuka((b) => !b)}
         aria-label={buka ? "Tutup asisten AI" : "Buka asisten AI"}
         aria-expanded={buka}
-        className="fixed z-50 right-4 bottom-20 md:bottom-6 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-card flex items-center justify-center hover:opacity-90"
+        className="fixed z-50 right-4 bottom-20 md:bottom-6 h-12 w-12 rounded-md bg-primary text-primary-foreground shadow-card flex items-center justify-center hover:bg-primary/85"
       >
-        {buka ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
+        {buka ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
       </button>
     </>
   );

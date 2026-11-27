@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { STATUS_LABEL, useStore, type Status } from "@/lib/store";
 import { useWallet } from "@/lib/wallet";
 
@@ -9,18 +8,18 @@ export function Loading({ text = "Memuat data…" }: { text?: string }) {
   return (
     <div
       role="status"
-      className="flex items-center justify-center gap-2 py-16 text-muted-foreground"
+      className="label-mono flex items-center justify-center gap-2 py-16 text-muted-foreground"
     >
-      <Loader2 className="h-5 w-5 animate-spin" /> {text}
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {text}
     </div>
   );
 }
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed bg-card p-10 text-center">
-      <Inbox className="mx-auto h-8 w-8 text-muted-foreground" />
-      <p className="mt-3 font-semibold">{title}</p>
-      {children && <div className="mt-1 text-sm text-muted-foreground">{children}</div>}
+    <div className="border border-dashed border-input bg-card/60 px-6 py-10">
+      <p className="label-mono text-muted-foreground">Kosong</p>
+      <p className="mt-2 font-display text-lg font-semibold">{title}</p>
+      {children && <div className="mt-1 max-w-prose text-sm text-muted-foreground">{children}</div>}
     </div>
   );
 }
@@ -28,9 +27,9 @@ export function ErrorBox({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive-soft p-4 text-sm text-destructive"
+      className="flex items-start gap-2 border-l-4 border-destructive bg-destructive-soft p-4 text-sm text-destructive"
     >
-      <AlertTriangle className="h-5 w-5 shrink-0" /> <div>{children}</div>
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> <div>{children}</div>
     </div>
   );
 }
@@ -38,9 +37,10 @@ export function Warn({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm text-foreground"
+      className="flex items-start gap-2 border-l-4 border-warning bg-warning-soft p-3 text-sm text-foreground"
     >
-      <AlertTriangle className="h-4 w-4 shrink-0 text-warning mt-0.5" /> <div>{children}</div>
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />{" "}
+      <div>{children}</div>
     </div>
   );
 }
@@ -76,23 +76,28 @@ export function NoAccess(_props: { need: "Admin" | "Penerima" }) {
 }
 
 export function StatusBadge({ s }: { s: Status }) {
+  // Gaya stempel: kotak bergaris, huruf mono. Menunggu = garis putus-putus (belum final).
   const cls =
     s === "DIKONFIRMASI_SESUAI"
-      ? "bg-success-soft text-success border-success/30"
+      ? "border-success text-success"
       : s === "DIKONFIRMASI_TIDAK_SESUAI"
-        ? "bg-destructive-soft text-destructive border-destructive/30"
-        : "bg-secondary text-secondary-foreground border-transparent";
+        ? "border-destructive text-destructive"
+        : s === "TERCATAT"
+          ? "border-foreground text-foreground"
+          : "border-dashed border-muted-foreground text-muted-foreground";
   return (
-    <Badge variant="outline" className={cls}>
+    <span
+      className={`label-mono inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 py-1 ${cls}`}
+    >
       {STATUS_LABEL[s]}
-    </Badge>
+    </span>
   );
 }
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{title}</h1>
-      {sub && <p className="text-muted-foreground mt-1">{sub}</p>}
+    <div className="mb-8">
+      <h1 className="font-display text-3xl font-bold leading-tight md:text-4xl">{title}</h1>
+      {sub && <p className="mt-2 max-w-prose text-muted-foreground">{sub}</p>}
     </div>
   );
 }

@@ -136,7 +136,7 @@ function ConfirmCard({ d }: { d: Distribution }) {
           <div className="font-mono text-sm text-muted-foreground">
             {d.recordId} · {d.period}
           </div>
-          <div className="text-xl font-bold">{rupiah(d.amount)}</div>
+          <div className="tnum font-display text-2xl font-bold">{rupiah(d.amount)}</div>
         </div>
         <StatusBadge s={d.status} />
       </div>

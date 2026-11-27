@@ -98,12 +98,14 @@ function AdminDash() {
                 <Link
                   to="/distribusi/$id"
                   params={{ id: d.recordId }}
-                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-muted"
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-muted sm:grid-cols-[1fr_9rem_auto]"
                 >
                   <span className="font-mono text-sm">
                     {d.recordId} · {d.recipientId}
                   </span>
-                  <span className="text-sm">{rupiah(d.amount)}</span>
+                  <span className="tnum text-right font-mono text-sm sm:order-none">
+                    {rupiah(d.amount)}
+                  </span>
                   <StatusBadge s={d.status} />
                 </Link>
               </li>

@@ -17,7 +17,7 @@ export default function WalletButton() {
   if (connected && publicKey) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+        <div className="inline-flex items-center gap-2 rounded-md border border-foreground/30 px-3 py-2 text-sm">
           <Wallet className="h-4 w-4" /> Phantom terhubung
         </div>
         {/* Phantom menyambung ulang diam-diam ke akun yang AKTIF di ekstensi, jadi
@@ -35,7 +35,7 @@ export default function WalletButton() {
       <div className="space-y-2">
         <a
           href={phantomBrowseUrl()}
-          className="inline-flex items-center gap-2 rounded-md bg-[#512da8] px-4 py-2 text-sm font-medium text-white hover:bg-[#45259a]"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/85"
         >
           <Smartphone className="h-4 w-4" /> Buka di aplikasi Phantom
           <ExternalLink className="h-3.5 w-3.5" />
@@ -77,11 +77,7 @@ export default function WalletButton() {
 
   return (
     <div className="space-y-2">
-      <Button
-        onClick={() => void onClick()}
-        disabled={connecting}
-        className="bg-[#512da8] hover:bg-[#45259a] text-white"
-      >
+      <Button onClick={() => void onClick()} disabled={connecting}>
         {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
         {connecting ? "Menghubungkan…" : "Hubungkan Phantom"}
       </Button>

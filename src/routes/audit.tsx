@@ -129,11 +129,18 @@ function Audit() {
         </p>
       </div>
       {rows.length === 0 ? (
-        <Empty title="Tidak ada data">Ubah filter untuk melihat distribusi lain.</Empty>
+        all.length === 0 ? (
+          <Empty title="Belum ada distribusi tercatat">
+            Distribusi akan muncul di sini setelah admin mencatatnya dan transaksinya terbaca di
+            devnet.
+          </Empty>
+        ) : (
+          <Empty title="Tidak ada data">Ubah filter untuk melihat distribusi lain.</Empty>
+        )
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left text-muted-foreground">
+            <thead className="border-b border-foreground bg-muted text-left text-muted-foreground">
               <tr>
                 {[
                   "Record",
@@ -146,7 +153,7 @@ function Audit() {
                   "Explorer",
                   "Verifikasi",
                 ].map((h) => (
-                  <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">
+                  <th key={h} className="label-mono whitespace-nowrap px-4 py-3 font-normal">
                     {h}
                   </th>
                 ))}

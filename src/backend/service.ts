@@ -335,6 +335,16 @@ export async function prepareDistribution(
     );
   await requireProgram(sql, rec.program, { allowInactive: false });
 
+  // Satu penerima, satu program, satu periode = satu distribusi (cegah pencatatan ganda).
+  // Pemeriksaan ini untuk pesan yang jelas; yang menjamin saat dua permintaan datang bersamaan
+  // adalah indeks unik distributions_periode_uniq di schema.sql.
+  const [dup] = await sql<{ record_id: string; status: Status }[]>`
+    select record_id, status from distributions
+    where recipient_id = ${input.recipientId} and program = ${input.program}
+      and lower(period) = lower(${period})
+    limit 1`;
+  if (dup) throw new UserError(pesanDuplikat(input.program, period, dup.record_id, dup.status));
+
   const [idRow] = await sql<
     { id: string }[]
   >`select 'DIST-' || lpad(nextval('distribution_seq')::text, 4, '0') as id`;
@@ -349,11 +359,26 @@ export async function prepareDistribution(
     recordId,
     salt,
   });
-  await sql`
-    insert into distributions (record_id, recipient_id, program, amount, date, period, salt, hash, created_by)
-    values (${recordId}, ${input.recipientId}, ${input.program}, ${amount}, ${input.date}, ${period}, ${salt}, ${hash}, ${s.wallet})`;
+  try {
+    await sql`
+      insert into distributions (record_id, recipient_id, program, amount, date, period, salt, hash, created_by)
+      values (${recordId}, ${input.recipientId}, ${input.program}, ${amount}, ${input.date}, ${period}, ${salt}, ${hash}, ${s.wallet})`;
+  } catch (e) {
+    // Dua permintaan bersamaan lolos pemeriksaan di atas: indeks unik yang menolak yang kedua.
+    if ((e as { constraint_name?: string }).constraint_name === "distributions_periode_uniq")
+      throw new UserError(pesanDuplikat(input.program, period, "yang sudah ada"));
+    throw e;
+  }
   await log(sql, s.wallet, "distribution.prepare", { recordId });
   return { recordId, hash };
+}
+
+function pesanDuplikat(program: string, period: string, recordId: string, status?: Status) {
+  const saran =
+    status === "MENUNGGU_CHAIN"
+      ? " Record itu belum tercatat di devnet: kirim atau batalkan dulu di Dashboard."
+      : "";
+  return `Penerima ini sudah punya distribusi ${program} untuk periode "${period}" (${recordId}). Satu penerima hanya boleh satu distribusi per program per periode.${saran}`;
 }
 
 export async function finalizeDistribution(

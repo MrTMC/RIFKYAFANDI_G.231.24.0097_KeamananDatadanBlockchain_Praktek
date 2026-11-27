@@ -58,20 +58,26 @@ setelah dicatat · **T8** phishing seed phrase · **T10** bypass peran di fronte
 3. Klik **Connect** (atas halaman) → pilih **Transaction pooler** → salin URI-nya
    (port **6543**), ganti `[YOUR-PASSWORD]`. Ini nilai `DATABASE_URL`.
 
+> **Project gratis Supabase di-pause setelah sekitar 7 hari tanpa aktivitas.** Saat itu situs
+> menampilkan "Terjadi kesalahan di server" dan koneksi gagal dengan pesan `tenant/user … not found`.
+> Buka dashboard Supabase lalu klik **Restore project**. Lakukan ini sebelum demo atau presentasi.
+
 ## 2. Jalankan di laptop
 
 Butuh **Node.js 20.19+** (disarankan 22 LTS).
 
 ```sh
 npm install
-copy .env.example .env      # Windows   (macOS/Linux: cp .env.example .env)
+copy .env.example .env.local   # Windows   (macOS/Linux: cp .env.example .env.local)
 ```
 
-Isi `.env`:
+Isi `.env.local` (file ini di-gitignore, jangan di-commit):
 
 - `DATABASE_URL` — dari langkah 1
 - `SESSION_SECRET` — jalankan `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 - `ADMIN_WALLETS` — alamat wallet Phantom yang menjadi admin (salin dari Phantom)
+- `GROQ_API_KEY` — untuk chat AI "Si Bukti"; buat di <https://console.groq.com> (opsional, tanpa ini
+  chat menampilkan pesan bahwa kunci belum diisi)
 
 ```sh
 npm run dev
@@ -128,6 +134,9 @@ npm test                                   # unit test (hash, verifikasi on-chai
 TEST_DATABASE_URL=postgres://... npm test  # + uji integrasi server terhadap Postgres sungguhan
 ```
 
+> **Awas:** uji integrasi menjalankan `drop schema public cascade`. Arahkan `TEST_DATABASE_URL`
+> ke database uji yang KOSONG, **jangan** ke database Supabase yang dipakai aplikasi.
+
 Uji integrasi mencakup: login sah/kedaluwarsa/domain lain/replay nonce/tanda tangan palsu, token
 sesi dipalsukan, T1, T2, T11, memo palsu, transaksi gagal, kebocoran nama di data publik, dan
 jejak audit. Alur lengkap UI juga sudah diuji end-to-end dengan Phantom & RPC tiruan.
@@ -135,7 +144,17 @@ jejak audit. Alur lengkap UI juga sudah diuji end-to-end dengan Phantom & RPC ti
 ## Teknologi
 
 TanStack Start (React 19 + Vite) · Tailwind CSS · shadcn/ui · Postgres (Supabase) via `postgres` ·
-`@solana/web3.js` + SPL Memo · Phantom wallet adapter · `tweetnacl` (verifikasi ed25519) · Vitest.
+`@solana/web3.js` + SPL Memo · Phantom wallet adapter · `tweetnacl` (verifikasi ed25519) · Vitest · Groq (`groq-sdk`) · font
+Bricolage Grotesque, Instrument Sans, dan IBM Plex Mono (di-host sendiri lewat `@fontsource`).
+
+## Dokumentasi
+
+- [`docs/MODUL-6.md`](docs/MODUL-6.md): audit, diagram alur, klasifikasi data, threat model, security
+  checklist, test plan dan hasil, daftar perbaikan, AI usage log, tautan Solana Explorer.
+- [`docs/LAPORAN-AI.md`](docs/LAPORAN-AI.md): fitur AI (model, data yang dikirim, batasan).
+- [`docs/pitch/`](docs/pitch/): pitch deck Modul 7 (`index.html`, PDF) dan catatan presenter beserta
+  daftar tanya jawab juri.
+- `scripts/ekspor-bukti.mjs`: mencetak tautan Solana Explorer untuk semua distribusi tercatat.
 
 ## Keterbatasan yang diakui
 

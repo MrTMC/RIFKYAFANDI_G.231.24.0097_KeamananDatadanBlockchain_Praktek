@@ -44,6 +44,18 @@ async function run<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Validasi input server function dengan pesan gagal yang aman: struktur skema zod (nama field,
+ * tipe yang diharapkan) tidak dikirim ke klien. Detail hanya ada di log server.
+ */
+function valid<T extends z.ZodTypeAny>(schema: T) {
+  return (d: unknown): z.infer<T> => {
+    const r = schema.safeParse(d);
+    if (!r.success) throw new Error("Data yang dikirim tidak valid.");
+    return r.data;
+  };
+}
+
 const sigSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/);
 const recordIdSchema = z.string().regex(/^DIST-\d{4,}$/);
 
@@ -57,8 +69,8 @@ export const loadAppData = createServerFn({ method: "GET" }).handler((): Promise
 );
 
 export const login = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
-    z.object({ message: z.string().max(1000), signature: z.string().max(200) }).parse(d),
+  .inputValidator(
+    valid(z.object({ message: z.string().max(1000), signature: z.string().max(200) })),
   )
   .handler(({ data }) =>
     run(async () => {
@@ -86,7 +98,7 @@ export const logout = createServerFn({ method: "POST" }).handler(() =>
 // ------------------------------------------------------------------ admin
 
 export const createProgramFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ name: z.string().max(60) }).parse(d))
+  .inputValidator(valid(z.object({ name: z.string().max(60) })))
   .handler(({ data }) =>
     run(async () => {
       const c = await ctx();
@@ -95,9 +107,7 @@ export const createProgramFn = createServerFn({ method: "POST" })
   );
 
 export const setProgramActiveFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
-    z.object({ name: z.string().max(60), aktif: z.boolean() }).parse(d),
-  )
+  .inputValidator(valid(z.object({ name: z.string().max(60), aktif: z.boolean() })))
   .handler(({ data }) =>
     run(async () => {
       const c = await ctx();
@@ -107,9 +117,9 @@ export const setProgramActiveFn = createServerFn({ method: "POST" })
   );
 
 export const saveRecipientFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
-    z
-      .object({
+  .inputValidator(
+    valid(
+      z.object({
         recipientId: z
           .string()
           .regex(/^REC-\d{4,}$/)
@@ -119,8 +129,8 @@ export const saveRecipientFn = createServerFn({ method: "POST" })
         program: z.string().max(40),
         walletAddress: z.string().max(64),
         aktif: z.boolean(),
-      })
-      .parse(d),
+      }),
+    ),
   )
   .handler(({ data }) =>
     run(async () => {
@@ -130,16 +140,16 @@ export const saveRecipientFn = createServerFn({ method: "POST" })
   );
 
 export const prepareDistributionFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
-    z
-      .object({
+  .inputValidator(
+    valid(
+      z.object({
         recipientId: z.string().regex(/^REC-\d{4,}$/),
         program: z.string().max(40),
         amount: z.number(),
         date: z.string().max(10),
         period: z.string().max(40),
-      })
-      .parse(d),
+      }),
+    ),
   )
   .handler(({ data }) =>
     run(async () => {
@@ -149,9 +159,7 @@ export const prepareDistributionFn = createServerFn({ method: "POST" })
   );
 
 export const finalizeDistributionFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
-    z.object({ recordId: recordIdSchema, signature: sigSchema }).parse(d),
-  )
+  .inputValidator(valid(z.object({ recordId: recordIdSchema, signature: sigSchema })))
   .handler(({ data }) =>
     run(async () => {
       const c = await ctx();
@@ -161,7 +169,7 @@ export const finalizeDistributionFn = createServerFn({ method: "POST" })
   );
 
 export const cancelDistributionFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ recordId: recordIdSchema }).parse(d))
+  .inputValidator(valid(z.object({ recordId: recordIdSchema })))
   .handler(({ data }) =>
     run(async () => {
       const c = await ctx();
@@ -232,7 +240,7 @@ async function runAi<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 export const agentAiFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => aiInput.parse(d))
+  .inputValidator(valid(aiInput))
   .handler(({ data }) =>
     runAi(async () => {
       const { ai, groq, peran, recipientId, loadData } = await aiCtx();
@@ -256,15 +264,15 @@ export const agentAiFn = createServerFn({ method: "POST" })
 // ------------------------------------------------------------------ penerima
 
 export const finalizeConfirmationFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
-    z
-      .object({
+  .inputValidator(
+    valid(
+      z.object({
         recordId: recordIdSchema,
         status: z.enum(["SESUAI", "TIDAK_SESUAI"]),
         actualAmount: z.number(),
         signature: sigSchema,
-      })
-      .parse(d),
+      }),
+    ),
   )
   .handler(({ data }) =>
     run(async () => {

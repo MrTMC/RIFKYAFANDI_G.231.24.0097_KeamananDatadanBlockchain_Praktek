@@ -1,31 +1,32 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource/instrument-sans/latin-400.css";
+@import "@fontsource/instrument-sans/latin-500.css";
+@import "@fontsource/instrument-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
+ * Sistem desain "struk" (receipt): kertas hangat, tinta hitam kebiruan, satu aksen
+ * penanda stabilo. Angka dan ID memakai monospace seperti nota; judul memakai
+ * Bricolage Grotesque. Tidak ada gradien dekoratif, kaca buram, atau bayangan lembut.
  *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ * Semua warna memakai oklch. Warna semantik baru: tambahkan di :root dan .dark,
+ * lalu daftarkan di @theme inline sebagai --color-<nama>: var(--<nama>).
  */
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 1px);
+  --radius-2xl: calc(var(--radius) + 3px);
+  --radius-3xl: calc(var(--radius) + 8px);
+  --radius-4xl: calc(var(--radius) + 12px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -57,7 +58,10 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-destructive-soft: var(--destructive-soft);
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-marker: var(--marker);
+  --color-ink: var(--ink);
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans", ui-sans-serif, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -70,82 +74,71 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.006 220);
-  --foreground: oklch(0.24 0.04 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.04 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.04 240);
-  --primary: oklch(0.45 0.11 225);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.025 195);
-  --secondary-foreground: oklch(0.32 0.07 200);
-  --muted: oklch(0.955 0.01 220);
-  --muted-foreground: oklch(0.48 0.03 240);
-  --accent: oklch(0.93 0.04 190);
-  --accent-foreground: oklch(0.3 0.07 195);
-  --destructive: oklch(0.52 0.2 27);
-  --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.5 0.12 160);
-  --success-foreground: oklch(0.99 0 0);
-  --success-soft: oklch(0.95 0.04 160);
-  --warning: oklch(0.5 0.12 65);
-  --warning-soft: oklch(0.96 0.05 85);
-  --destructive-soft: oklch(0.95 0.03 27);
-  --border: oklch(0.9 0.015 220);
-  --input: oklch(0.88 0.015 220);
-  --ring: oklch(0.55 0.11 210);
-  --chart-1: oklch(0.45 0.11 225);
-  --chart-2: oklch(0.55 0.1 190);
-  --chart-3: oklch(0.5 0.12 160);
-  --chart-4: oklch(0.7 0.1 85);
-  --chart-5: oklch(0.52 0.2 27);
-  --sidebar: oklch(0.27 0.06 235);
-  --sidebar-foreground: oklch(0.96 0.01 220);
-  --sidebar-primary: oklch(0.78 0.1 190);
-  --sidebar-primary-foreground: oklch(0.22 0.05 235);
-  --sidebar-accent: oklch(0.34 0.07 230);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.36 0.05 235);
-  --sidebar-ring: oklch(0.78 0.1 190);
-  --gradient-hero: linear-gradient(135deg, oklch(0.32 0.08 235), oklch(0.45 0.1 200));
-  --shadow-card: 0 1px 2px oklch(0.3 0.05 230 / 6%), 0 6px 20px -8px oklch(0.3 0.05 230 / 14%);
+  --radius: 0.25rem;
+  --ink: oklch(0.2 0.015 260);
+  --marker: oklch(0.89 0.17 98);
+  --background: oklch(0.955 0.015 85);
+  --foreground: oklch(0.2 0.015 260);
+  --card: oklch(0.985 0.01 90);
+  --card-foreground: oklch(0.2 0.015 260);
+  --popover: oklch(0.985 0.01 90);
+  --popover-foreground: oklch(0.2 0.015 260);
+  --primary: oklch(0.2 0.015 260);
+  --primary-foreground: oklch(0.97 0.012 88);
+  --secondary: oklch(0.925 0.018 85);
+  --secondary-foreground: oklch(0.25 0.015 260);
+  --muted: oklch(0.935 0.016 85);
+  --muted-foreground: oklch(0.46 0.02 260);
+  --accent: oklch(0.93 0.07 98);
+  --accent-foreground: oklch(0.2 0.015 260);
+  --destructive: oklch(0.5 0.19 32);
+  --destructive-foreground: oklch(0.985 0.01 90);
+  --success: oklch(0.44 0.1 155);
+  --success-foreground: oklch(0.985 0.01 90);
+  --success-soft: oklch(0.93 0.05 150);
+  --warning: oklch(0.48 0.1 65);
+  --warning-soft: oklch(0.95 0.08 95);
+  --destructive-soft: oklch(0.94 0.04 40);
+  --border: oklch(0.2 0.015 260 / 0.14);
+  --input: oklch(0.2 0.015 260 / 0.28);
+  --ring: oklch(0.2 0.015 260);
+  --chart-1: oklch(0.2 0.015 260);
+  --chart-2: oklch(0.44 0.1 155);
+  --chart-3: oklch(0.89 0.17 98);
+  --chart-4: oklch(0.5 0.19 32);
+  --chart-5: oklch(0.46 0.02 260);
+  --sidebar: oklch(0.17 0.012 260);
+  --sidebar-foreground: oklch(0.95 0.012 88);
+  --sidebar-primary: oklch(0.89 0.17 98);
+  --sidebar-primary-foreground: oklch(0.2 0.015 260);
+  --sidebar-accent: oklch(0.25 0.014 260);
+  --sidebar-accent-foreground: oklch(0.98 0.01 88);
+  --sidebar-border: oklch(0.32 0.014 260);
+  --sidebar-ring: oklch(0.89 0.17 98);
+  /* Bayangan "kertas bertumpuk": tepi keras, bukan blur lembut. */
+  --shadow-card: 3px 3px 0 0 oklch(0.2 0.015 260 / 0.09);
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --background: oklch(0.17 0.012 260);
+  --foreground: oklch(0.95 0.012 88);
+  --card: oklch(0.22 0.013 260);
+  --card-foreground: oklch(0.95 0.012 88);
+  --popover: oklch(0.22 0.013 260);
+  --popover-foreground: oklch(0.95 0.012 88);
+  --primary: oklch(0.95 0.012 88);
+  --primary-foreground: oklch(0.2 0.015 260);
+  --secondary: oklch(0.27 0.014 260);
+  --secondary-foreground: oklch(0.95 0.012 88);
+  --muted: oklch(0.27 0.014 260);
+  --muted-foreground: oklch(0.7 0.02 260);
+  --accent: oklch(0.32 0.05 98);
+  --accent-foreground: oklch(0.95 0.012 88);
+  --destructive: oklch(0.68 0.17 32);
+  --destructive-foreground: oklch(0.17 0.012 260);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 22%);
+  --ring: oklch(0.89 0.17 98);
 }
 
 @layer base {
@@ -156,9 +149,77 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--marker);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-@utility bg-hero { background-image: var(--gradient-hero); }
-@utility shadow-card { box-shadow: var(--shadow-card); }
-@layer base { body { font-family: var(--font-sans); } }
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+@utility font-display {
+  font-family: var(--font-display);
+}
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* Garis bawah penanda stabilo untuk satu kata kunci di judul. */
+@utility hl {
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--marker) 58%,
+    var(--marker) 92%,
+    transparent 92%
+  );
+  padding: 0 0.1em;
+  margin: 0 -0.1em;
+}
+/* Label kecil gaya nota: monospace, huruf besar, renggang. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* Struk: kertas dengan tepi bawah bergerigi dan bayangan keras. */
+@utility receipt {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  padding-bottom: 14px;
+  --zig: 12px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
+    var(--zig) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--zig)
+    100%;
+}
+@utility receipt-wrap {
+  filter: drop-shadow(3px 4px 0 oklch(0.2 0.015 260 / 0.1));
+}
+/* Garis putus-putus pemisah baris nota. */
+@utility dashed-rule {
+  border-bottom: 1px dashed oklch(0.2 0.015 260 / 0.28);
+}

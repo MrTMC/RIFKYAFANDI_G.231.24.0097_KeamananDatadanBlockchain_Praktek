@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AidTrace Receipt — Pitch deck</title>
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: block; }
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: block; }
+
+:root {
+  --ink: #161a1f; --paper: #f4efe4; --card: #fbf8f1; --marker: #f6d63b;
+  --muted: #5d6169; --ok: #1f6f4a; --bad: #b3391f; --line: rgba(22, 26, 31, 0.3);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0e1114; }
+body { font-family: "Instrument Sans", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.deck { width: 1280px; height: 720px; position: relative; background: var(--paper); transform-origin: center; counter-reset: s; flex: none; overflow: hidden; }
+.slide { position: absolute; inset: 0; padding: 60px 84px 70px; display: none; counter-increment: s; }
+.slide.on { display: block; }
+
+h1, h2, h3, .disp { font-family: "Bricolage Grotesque", "Instrument Sans", sans-serif; letter-spacing: -0.025em; margin: 0; font-weight: 700; text-wrap: balance; }
+.mono, .label { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.label { font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.hl { background-image: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%); padding: 0 0.08em; margin: 0 -0.08em; }
+.dashed { border-bottom: 1.5px dashed var(--line); }
+.muted { color: var(--muted); }
+p { margin: 0; }
+
+.foot { position: absolute; left: 84px; right: 84px; bottom: 26px; display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.foot::after { content: attr(data-n) " / 12"; }
+
+/* struk */
+.rwrap { filter: drop-shadow(4px 6px 0 rgba(22, 26, 31, 0.12)); }
+.receipt { background: var(--card); border: 1.5px solid rgba(22, 26, 31, 0.18); border-bottom: 0; padding: 30px 34px 40px; --z: 18px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--z) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--z) 100%; }
+.receipt .row { display: flex; justify-content: space-between; gap: 18px; padding: 9px 0; border-bottom: 1.5px dashed var(--line); font-size: 17px; }
+.receipt .row dt { font-family: "IBM Plex Mono", monospace; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.receipt .row dd { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 16px; text-align: right; }
+.stamp { display: inline-block; border: 3px solid var(--ok); color: var(--ok); padding: 7px 12px; font-family: "IBM Plex Mono", monospace; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; transform: rotate(-4deg); font-weight: 500; line-height: 1.25; text-align: center; }
+.stamp.bad { border-color: var(--bad); color: var(--bad); }
+
+.col2 { display: grid; gap: 64px; }
+.num { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 44px; line-height: 1; color: var(--muted); }
+.rows > div { border-bottom: 1.5px dashed var(--line); }
+.topline { border-top: 3px solid var(--ink); padding-top: 12px; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+.qr svg { width: 100%; height: auto; display: block; }
+
+/* catatan presenter */
+.notes { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); color: var(--paper); font-size: 20px; line-height: 1.45; padding: 22px 84px 26px; display: none; z-index: 9; }
+body.shownotes .slide.on .notes { display: block; }
+.hint { position: fixed; right: 14px; top: 10px; font: 12px "IBM Plex Mono", monospace; color: #8a8f97; z-index: 20; }
+
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  html, body { background: none; height: auto; }
+  .stage { position: static; display: block; overflow: visible; }
+  .deck { transform: none !important; height: auto; overflow: visible; background: none; }
+  .slide { display: block !important; position: relative; width: 1280px; height: 720px; break-after: page; page-break-after: always; overflow: hidden; background: var(--paper); }
+  .notes, .hint { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+<main class="deck" id="deck">
+
+<!-- 1. Judul -->
+<section class="slide on">
+  <div style="display:grid;grid-template-columns:1.25fr .75fr;gap:70px;height:100%;align-items:center">
+    <div>
+      <p class="label">Praktikum 7 · Pitch deck</p>
+      <h1 style="font-size:128px;line-height:.9;margin-top:22px">AidTrace<br />Receipt</h1>
+      <p class="disp" style="font-size:34px;line-height:1.15;font-weight:600;margin-top:30px;max-width:640px">Bukti bahwa bantuan pendidikan benar-benar sampai, dan <span class="hl">siapa pun bisa mengeceknya</span>.</p>
+      <div style="margin-top:40px;font-size:20px;line-height:1.5">
+        <p><b>Rifky Afandi</b> · G.231.24.0097</p>
+        <p class="muted">Teknik Informatika, FTIK Universitas Semarang · Keamanan Data dan Blockchain</p>
+      </div>
+    </div>
+    <div class="rwrap" style="transform:rotate(1.5deg)">
+      <article class="receipt">
+        <header style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><p class="disp" style="font-size:26px;line-height:1">AidTrace</p><p class="label" style="font-size:12px;margin-top:8px">Tanda terima distribusi</p></div>
+          <p class="label" style="font-size:12px;text-align:right">No.<br /><span style="color:var(--ink)">DIST-0011</span></p>
+        </header>
+        <dl style="margin:22px 0 0;border-top:1.5px dashed var(--line)">
+          <div class="row"><dt>Penerima</dt><dd>REC-0003</dd></div>
+          <div class="row"><dt>Program</dt><dd>KIP Kuliah</dd></div>
+          <div class="row"><dt>Jenjang</dt><dd>Kuliah</dd></div>
+          <div class="row"><dt>Periode</dt><dd>2026 Semester 1</dd></div>
+        </dl>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px">
+          <div><p class="label" style="font-size:12px">Nominal</p><p class="disp" style="font-size:36px;line-height:1.05;white-space:nowrap">Rp 1.000.000</p></div>
+          <span class="stamp">Dikonfirmasi<br />sesuai</span>
+        </div>
+        <dl style="margin:22px 0 0;border-top:1.5px dashed var(--line)">
+          <div class="row"><dt>Hash</dt><dd>6e66cf6747…58dad7</dd></div>
+          <div class="row"><dt>Transaksi</dt><dd>2YtAuDJe… (devnet)</dd></div>
+        </dl>
+        <p class="label" style="font-size:12px;text-align:center;margin-top:18px">Nama penerima tidak dicetak</p>
+      </article>
+    </div>
+  </div>
+  <aside class="notes">Pembuka singkat: sebut nama proyek dan tagline. Struk di kanan adalah data nyata dari prototype (devnet, data dummy), bukan mockup. Jangan jelaskan teknologi dulu; mulai dari masalah di slide berikutnya.</aside>
+  <div class="foot" data-n="01"><span>AidTrace Receipt</span></div>
+</section>
+
+<!-- 2. Masalah -->
+<section class="slide">
+  <div class="col2" style="grid-template-columns:.9fr 1.1fr;height:100%;align-items:center">
+    <div>
+      <p class="label">Masalah</p>
+      <h2 style="font-size:70px;line-height:.98;margin-top:20px">Bantuan sudah ditransfer. <span class="hl">Siapa yang bisa membuktikannya?</span></h2>
+    </div>
+    <div class="rows">
+      <div style="display:grid;grid-template-columns:70px 1fr;gap:12px;padding:20px 0"><span class="num">01</span><p style="font-size:25px;line-height:1.35">Catatan penyaluran hidup di <b>satu database admin</b>. Isinya bisa diubah, dan tidak ada yang tahu kapan.</p></div>
+      <div style="display:grid;grid-template-columns:70px 1fr;gap:12px;padding:20px 0"><span class="num">02</span><p style="font-size:25px;line-height:1.35">Penerima jarang punya cara sederhana untuk menyatakan <b>“dana saya sudah sampai”</b> atau <b>“belum sesuai”</b>.</p></div>
+      <div style="display:grid;grid-template-columns:70px 1fr;gap:12px;padding:20px 0"><span class="num">03</span><p style="font-size:25px;line-height:1.35">Auditor dan publik <b>harus percaya begitu saja</b> pada laporan penyelenggara.</p></div>
+      <p class="muted" style="font-size:20px;margin-top:22px">Yang mengalaminya: penerima, penyelenggara program, auditor. Yang dipertaruhkan: kepercayaan pada program bantuan.</p>
+    </div>
+  </div>
+  <aside class="notes">Mulai dengan cerita, bukan teknologi: bayangkan penerima KIP Kuliah yang dananya masuk, tetapi di laporan penyelenggara hanya ada satu baris di spreadsheet. Siapa yang bisa memastikan baris itu tidak berubah? Tekankan: kami tidak menuduh siapa pun, masalahnya adalah tidak ada cara memeriksa.</aside>
+  <div class="foot" data-n="02"><span>Masalah</span></div>
+</section>
+
+<!-- 3. Solusi -->
+<section class="slide">
+  <p class="label">Solusi</p>
+  <h2 style="font-size:50px;line-height:1.06;margin-top:18px;max-width:1040px">AidTrace Receipt adalah <span class="hl">tanda terima distribusi berbasis wallet</span>: admin mencatat, penerima mengonfirmasi, publik memverifikasi.</h2>
+  <div style="display:grid;grid-template-columns:1.5fr .5fr;gap:70px;margin-top:38px">
+    <div class="rows" style="border-top:3px solid var(--ink)">
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Catat dan hash</b><span class="muted">Data diringkas jadi sidik jari SHA-256, dikunci di devnet.</span></div>
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Konfirmasi penerima</b><span class="muted">Dari wallet miliknya sendiri, bukan dari admin.</span></div>
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Audit publik</b><span class="muted">Tanpa login. Empat pemeriksaan langsung ke blockchain.</span></div>
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Si Bukti</b><span class="muted">Asisten AI yang menjelaskan dan mengecek, tidak memvonis.</span></div>
+    </div>
+    <div>
+      <p class="label" style="font-size:13px">Prototype hari ini</p>
+      <div class="topline" style="margin-top:10px"><p class="disp" style="font-size:44px;line-height:1">4</p><p class="muted" style="font-size:17px">distribusi tercatat</p></div>
+      <div class="topline" style="margin-top:20px"><p class="disp" style="font-size:44px;line-height:1">Rp 4,1 jt</p><p class="muted" style="font-size:17px">total (data dummy)</p></div>
+      <div class="topline" style="margin-top:20px"><p class="disp" style="font-size:44px;line-height:1">3</p><p class="muted" style="font-size:17px">sudah dikonfirmasi</p></div>
+    </div>
+  </div>
+  <aside class="notes">Satu kalimat solusi, lalu empat fitur utama. Rumus yang dipakai: kami membangun tanda terima digital untuk membantu admin, penerima, dan auditor menyelesaikan masalah pembuktian penyaluran. Angka di kanan nyata, dari database prototype per 27 November 2026, dan dummy.</aside>
+  <div class="foot" data-n="03"><span>Solusi</span></div>
+</section>
+
+<!-- 4. Target pengguna -->
+<section class="slide">
+  <p class="label">Target pengguna</p>
+  <h2 style="font-size:58px;line-height:1;margin-top:18px">Tiga peran, tiga kebutuhan.</h2>
+  <div style="margin-top:44px;border-top:3px solid var(--ink)">
+    <div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:12px 0;border-bottom:1.5px solid var(--ink)"><span class="label" style="font-size:13px">Pengguna</span><span class="label" style="font-size:13px">Kebutuhan</span><span class="label" style="font-size:13px">Cara memakai AidTrace</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Admin program</b><span>Penyaluran yang bisa dipertanggungjawabkan</span><span class="muted">Mencatat distribusi, menandatangani memo di Phantom</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Penerima bantuan</b><span>Menyatakan dana diterima sesuai atau tidak</span><span class="muted">Masuk dengan wallet, klik Sesuai atau Tidak sesuai</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Publik dan auditor</b><span>Memeriksa tanpa percaya admin dan tanpa login</span><span class="muted">Halaman Audit membaca devnet, 4 pemeriksaan</span></div>
+  </div>
+  <aside class="notes">Tiga peran. Tekankan yang ketiga: auditor tidak perlu akun dan tidak perlu mempercayai kami. Itu inti nilai proyek.</aside>
+  <div class="foot" data-n="04"><span>Target pengguna</span></div>
+</section>
+
+<!-- 5. Mengapa Web3 -->
+<section class="slide">
+  <p class="label">Mengapa Web3</p>
+  <h2 style="font-size:58px;line-height:1;margin-top:18px;max-width:1000px">Blockchain tidak menyimpan datanya. Ia <span class="hl">mengunci sidik jarinya</span>.</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:70px;margin-top:40px">
+    <div>
+      <p class="label" style="color:var(--ink);border-bottom:3px solid var(--ink);padding-bottom:10px">Di blockchain (publik)</p>
+      <ul class="plain" style="font-size:23px;line-height:1.3">
+        <li class="dashed" style="padding:12px 0">Hash SHA-256 dari data distribusi</li>
+        <li class="dashed" style="padding:12px 0">ID record dan status konfirmasi</li>
+        <li class="dashed" style="padding:12px 0">Tanda tangan wallet admin dan penerima</li>
+      </ul>
+    </div>
+    <div>
+      <p class="label" style="color:var(--ink);border-bottom:3px solid var(--ink);padding-bottom:10px">Di database (off-chain)</p>
+      <ul class="plain" style="font-size:23px;line-height:1.3">
+        <li class="dashed" style="padding:12px 0">Nama penerima</li>
+        <li class="dashed" style="padding:12px 0">Nominal, tanggal, periode, salt</li>
+        <li class="dashed" style="padding:12px 0">Jejak audit tindakan admin</li>
+      </ul>
+    </div>
+  </div>
+  <p style="font-size:24px;line-height:1.4;margin-top:34px;max-width:1080px"><b>Lebih baik dari spreadsheet atau database biasa</b> karena perubahan diam-diam ketahuan, dan verifikasinya tidak bergantung pada server kami.</p>
+  <aside class="notes">Jelaskan dengan jujur: kami tidak menyimpan semua data di blockchain. Kami menyimpan bukti dan status penting; data pribadi tetap off-chain demi privasi dan efisiensi. Ubah satu angka di database, dan hash-nya tidak cocok lagi dengan yang terkunci di chain.</aside>
+  <div class="foot" data-n="05"><span>Mengapa Web3</span></div>
+</section>
+
+<!-- 6. Alur -->
+<section class="slide">
+  <p class="label">Alur sistem</p>
+  <h2 style="font-size:54px;line-height:1;margin-top:18px">Dari pencatatan sampai bukti.</h2>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:56px;align-items:stretch">
+    <div style="padding-right:14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">01</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Admin mencatat</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Input divalidasi, penerima dan program dicek</p></div></div>
+    <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">02</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Hash dihitung</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">SHA-256, tanpa nama penerima</p></div></div>
+    <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">03</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Memo ke devnet</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Ditandatangani admin di Phantom</p></div></div>
+    <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">04</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Penerima konfirmasi</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Sesuai atau tidak, dari wallet-nya</p></div></div>
+    <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">05</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Publik memverifikasi</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Browser membaca devnet langsung</p></div></div>
+    <div style="padding-left:14px"><div class="topline" style="min-height:236px;border-color:var(--ok)"><span class="mono" style="font-size:15px;color:var(--ok)">06</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px;color:var(--ok)">Status valid</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">4 pemeriksaan lolos</p></div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:46px;margin-top:30px">
+    <div><p class="label" style="font-size:13px;color:var(--ink)">On-chain (publik)</p><p class="mono" style="font-size:15px;margin-top:8px;line-height:1.5;color:var(--muted)">AIDTRACE|v1|DIST|DIST-0011|6e66cf67…<br />AIDTRACE|v1|CONF|DIST-0011|6e66cf67…|SESUAI</p></div>
+    <div><p class="label" style="font-size:13px;color:var(--ink)">Empat pemeriksaan di halaman Audit</p><p class="mono" style="font-size:15px;margin-top:8px;line-height:1.5;color:var(--muted)">format memo · hash cocok<br />penanda tangan admin sah · konfirmasi penerima sah</p></div>
+  </div>
+  <aside class="notes">Ikuti garis dari kiri ke kanan. Titik penting: langkah 5 dilakukan di browser auditor, bukan di server kami, jadi auditor tidak perlu mempercayai kami. Empat pemeriksaan di bawah adalah yang sama dengan yang akan terlihat di demo.</aside>
+  <div class="foot" data-n="06"><span>Alur sistem</span></div>
+</section>
+
+<!-- 7. Demo -->
+<section class="slide">
+  <div style="display:grid;grid-template-columns:1.25fr .75fr;gap:70px;height:100%">
+    <div>
+      <p class="label">Demo, 3 menit</p>
+      <h2 style="font-size:54px;line-height:1;margin-top:18px">Lihat, bukan hanya <span class="hl">dengar</span>.</h2>
+      <ol style="list-style:none;padding:0;margin:30px 0 0;border-top:3px solid var(--ink);counter-reset:d">
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">1</span>Buka beranda, tunjukkan struk dan angka publik</li>
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">2</span>Hubungkan Phantom, tampilkan public key</li>
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">3</span>Masuk (tanda tangan pesan, tanpa biaya)</li>
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">4</span>Fitur utama: catat distribusi atau konfirmasi penerima</li>
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">5</span>Audit: Verifikasi, buka rincian 4 pemeriksaan</li>
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">6</span>Si Bukti: “Cek DIST-0011, sudah sah belum?”</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <p class="label" style="font-size:13px">Sebelum naik panggung</p>
+        <ul class="plain" style="margin-top:12px;font-size:18px;line-height:1.35">
+          <li class="dashed" style="padding:9px 0">Restore project Supabase (gratis di-pause)</li>
+          <li class="dashed" style="padding:9px 0">Phantom di mode Solana Devnet</li>
+          <li class="dashed" style="padding:9px 0">SOL devnet cukup di wallet</li>
+          <li class="dashed" style="padding:9px 0">Tab Audit dan chat sudah dibuka</li>
+        </ul>
+      </div>
+      <div><p class="label" style="font-size:13px;margin-bottom:10px">Coba sendiri</p><div class="qr" style="width:170px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path stroke="#14181c" d="M0 0.5h7m3 0h2m3 0h1m2 0h2m3 0h1m2 0h7M0 1.5h1m5 0h1m3 0h3m2 0h1m2 0h1m1 0h2m4 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h2m2 0h5m1 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h1m2 0h1m4 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1m2 0h4m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h3m1 0h2m4 0h1m2 0h1m1 0h2m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h4m2 0h1m1 0h1m1 0h1m2 0h4M0 8.5h1m1 0h5m2 0h1m1 0h1m1 0h1m3 0h1m1 0h1m2 0h1m3 0h5M0 9.5h2m3 0h1m3 0h1m3 0h3m1 0h5m1 0h1m2 0h2m1 0h4M0 10.5h3m2 0h2m1 0h1m1 0h1m1 0h3m2 0h1m2 0h2m3 0h1m2 0h1m1 0h1m1 0h1M1 11.5h2m1 0h1m3 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h5m1 0h4M3 12.5h2m1 0h5m3 0h1m1 0h1m2 0h2m2 0h1m4 0h2m2 0h1M1 13.5h1m1 0h3m1 0h1m5 0h1m1 0h1m1 0h3m1 0h12M1 14.5h1m2 0h3m1 0h2m1 0h7m4 0h1m2 0h3m1 0h3M1 15.5h3m4 0h4m1 0h3m5 0h1m1 0h5M1 16.5h1m1 0h5m5 0h1m1 0h1m1 0h3m2 0h4m1 0h3m2 0h1M0 17.5h1m1 0h4m2 0h2m2 0h2m2 0h1m2 0h1m1 0h1m1 0h1m1 0h3m1 0h2M0 18.5h1m1 0h5m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m3 0h1m2 0h2m1 0h1M0 19.5h3m1 0h2m1 0h1m2 0h2m3 0h2m6 0h1m3 0h4m1 0h1M0 20.5h3m1 0h1m1 0h1m1 0h2m2 0h1m1 0h1m3 0h3m5 0h1m1 0h2m2 0h1M0 21.5h1m3 0h2m1 0h3m3 0h1m1 0h2m2 0h1m1 0h8m1 0h1m1 0h1M0 22.5h1m3 0h1m1 0h1m2 0h2m2 0h2m2 0h1m1 0h1m1 0h1m5 0h2m2 0h1M0 23.5h1m3 0h1m2 0h3m3 0h2m1 0h1m4 0h3m2 0h1m4 0h1M0 24.5h1m2 0h1m2 0h1m3 0h3m1 0h1m1 0h1m1 0h1m3 0h1m1 0h6m1 0h1M8 25.5h2m2 0h1m1 0h4m1 0h3m2 0h1m3 0h1m1 0h1M0 26.5h7m2 0h1m1 0h1m5 0h1m4 0h3m1 0h1m1 0h1m1 0h2M0 27.5h1m5 0h1m1 0h2m2 0h1m2 0h4m1 0h2m1 0h2m3 0h4M0 28.5h1m1 0h3m1 0h1m1 0h7m1 0h1m3 0h2m2 0h6m2 0h1M0 29.5h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h1m2 0h2m2 0h4m2 0h1m1 0h2M0 30.5h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m1 0h1m1 0h1m1 0h1m3 0h2m2 0h1M0 31.5h1m5 0h1m2 0h1m1 0h5m3 0h3m1 0h3m2 0h1M0 32.5h7m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m3 0h1m1 0h4m1 0h1m1 0h1"/></svg>
+</div></div>
+    </div>
+  </div>
+  <aside class="notes">Demo harus singkat dan jelas. Kalau Phantom bermasalah di panggung, langsung ke langkah 5 dan 6, keduanya tidak butuh wallet. Jangan improvisasi di luar enam langkah ini.</aside>
+  <div class="foot" data-n="07"><span>Demo</span></div>
+</section>
+
+<!-- 8. Keunggulan -->
+<section class="slide">
+  <p class="label">Keunggulan</p>
+  <h2 style="font-size:58px;line-height:1;margin-top:18px">Kenapa ini <span class="hl">berbeda</span>.</h2>
+  <div style="margin-top:40px;border-top:3px solid var(--ink)">
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Verifikasi tanpa percaya server</b><span class="muted" style="font-size:21px">Browser auditor membaca devnet langsung</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Penerima ikut menandatangani</b><span class="muted" style="font-size:21px">Konfirmasi dari wallet pemilik, bukan dari admin</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Privasi sejak desain</b><span class="muted" style="font-size:21px">Nama tidak masuk hash, chain, maupun AI</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">AI yang tahu batasnya</b><span class="muted" style="font-size:21px">Hanya membaca, hak akses dari login, input berbahaya disaring</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Perubahan ketahuan</b><span class="muted" style="font-size:21px">Ubah satu kolom di database, Audit menjawab “Tidak cocok”</span></div>
+  </div>
+  <p class="mono" style="font-size:16px;color:var(--muted);margin-top:26px">55 tes otomatis · 7 transaksi devnet berstatus finalized</p>
+  <aside class="notes">Pilih dua yang paling Anda kuasai untuk dijelaskan lebih dalam. Kalau juri bertanya soal kelemahan, pindah ke slide berikutnya. Angka 55 tes dan 7 transaksi bisa dibuktikan di docs/MODUL-6.md.</aside>
+  <div class="foot" data-n="08"><span>Keunggulan</span></div>
+</section>
+
+<!-- 9. Batasan -->
+<section class="slide">
+  <div style="display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;height:100%;align-items:center">
+    <div>
+      <p class="label">Batasan, dengan jujur</p>
+      <h2 style="font-size:62px;line-height:.98;margin-top:18px">Yang <span class="hl">belum</span> kami klaim.</h2>
+      <p class="muted" style="font-size:22px;line-height:1.4;margin-top:28px">Prototype ini berjalan di devnet dengan data contoh. Arsitekturnya sengaja dirancang agar bisa naik ke tahap berikutnya.</p>
+    </div>
+    <div style="border-top:3px solid var(--ink)">
+      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Bukan bukti uang sampai.</b> Blockchain membuktikan data tidak diubah diam-diam; yang menyatakan dana diterima adalah penerima.</div>
+      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Konfirmasi bisa ditekan.</b> Teknologi tidak bisa mencegah penerima mengonfirmasi di bawah tekanan.</div>
+      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Data salah dari awal tetap salah.</b> Admin yang mencatat nominal keliru, tercatat keliru.</div>
+      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Keamanan belum penuh.</b> Belum ada CSP dan pembatas laju terdistribusi.</div>
+      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Infrastruktur gratis.</b> Database gratis bisa di-pause dan devnet bisa di-reset.</div>
+    </div>
+  </div>
+  <aside class="notes">Juri lebih menghargai kejujuran. Sebutkan batasan sebelum ditanya. Kalimat kunci: kami menggunakan blockchain untuk bukti dan status penting, sedangkan data pribadi tetap off-chain.</aside>
+  <div class="foot" data-n="09"><span>Batasan</span></div>
+</section>
+
+<!-- 10. Model bisnis -->
+<section class="slide">
+  <p class="label">Model bisnis dan keberlanjutan</p>
+  <h2 style="font-size:50px;line-height:1;margin-top:14px;max-width:1000px">Siapa yang membayar, dan <span class="hl">kenapa bisa bertahan</span>?</h2>
+  <div style="margin-top:26px;border-top:3px solid var(--ink)">
+    <div class="dashed" style="display:grid;grid-template-columns:330px 1fr;gap:30px;padding:13px 0;align-items:baseline"><b class="disp" style="font-size:27px">Yang membayar</b><span style="font-size:21px;line-height:1.32">Penyelenggara program: kampus, yayasan, atau pemda. Penerima dan publik memakai gratis.</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:330px 1fr;gap:30px;padding:13px 0;align-items:baseline"><b class="disp" style="font-size:27px">Sumber pendapatan</b><span style="font-size:21px;line-height:1.32">Langganan per program atau per periode penyaluran, plus pendampingan dan audit.</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:330px 1fr;gap:30px;padding:13px 0;align-items:baseline"><b class="disp" style="font-size:27px">Biaya yang harus ditutup</b><span style="font-size:21px;line-height:1.32">Database dan hosting, RPC Solana, API AI, fee transaksi (kecil per catatan), audit keamanan berkala.</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:330px 1fr;gap:30px;padding:13px 0;align-items:baseline"><b class="disp" style="font-size:27px">Keberlanjutan</b><span style="font-size:21px;line-height:1.32">Repositori publik, sehingga penyelenggara bisa memeriksa sendiri. Layanan terkelola untuk yang tidak mau mengurus infrastruktur.</span></div>
+  </div>
+  <p class="mono" style="font-size:16px;color:var(--muted);margin-top:16px">Hipotesis yang belum divalidasi dengan calon pengguna</p>
+  <aside class="notes">Jujur bahwa ini hipotesis. Belum ada pelanggan dan belum ada hitungan biaya rinci. Kalau juri menekan soal angka, katakan terus terang bahwa langkah berikutnya di roadmap (pilot) justru untuk menguji hipotesis ini.</aside>
+  <div class="foot" data-n="10"><span>Model bisnis</span></div>
+</section>
+
+<!-- 10. Roadmap -->
+<section class="slide">
+  <p class="label">Roadmap</p>
+  <h2 style="font-size:58px;line-height:1;margin-top:18px">Dari prototype ke <span class="hl">pilot</span>.</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:50px">
+    <div class="topline" style="border-color:var(--ok)"><p class="label" style="color:var(--ok);font-size:13px">Sekarang · selesai</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Prototype di devnet</li><li style="padding:7px 0">Login wallet, catat, konfirmasi, audit</li><li style="padding:7px 0">Si Bukti per peran</li><li style="padding:7px 0">55 tes otomatis</li></ul></div>
+    <div class="topline"><p class="label" style="font-size:13px">3 bulan</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Penerima mendaftarkan wallet sendiri dengan kode verifikasi</li><li style="padding:7px 0">Content-Security-Policy</li><li style="padding:7px 0">Pembatas laju terdistribusi</li></ul></div>
+    <div class="topline"><p class="label" style="font-size:13px">6 bulan</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Program Solana khusus menggantikan memo</li><li style="padding:7px 0">Audit keamanan pihak ketiga</li><li style="padding:7px 0">Database produksi</li></ul></div>
+    <div class="topline"><p class="label" style="font-size:13px">12 bulan</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Pilot dengan satu penyelenggara bantuan atau kampus</li></ul></div>
+  </div>
+  <p class="muted" style="font-size:18px;margin-top:40px">Rencana, bukan janji: urutan bergantung pada hasil uji dan masukan pengguna.</p>
+  <aside class="notes">Pisahkan jelas yang sudah selesai dari yang rencana. Hanya kolom pertama yang sudah dikerjakan. Sisanya rencana.</aside>
+  <div class="foot" data-n="11"><span>Roadmap</span></div>
+</section>
+
+<!-- 11. Tim dan CTA -->
+<section class="slide">
+  <div style="display:grid;grid-template-columns:1.2fr .8fr;gap:70px;height:100%;align-items:center">
+    <div>
+      <p class="label">Tim dan ajakan</p>
+      <h2 style="font-size:60px;line-height:1;margin-top:18px">Verifikasi tidak harus bergantung pada <span class="hl">rasa percaya</span>.</h2>
+      <p style="font-size:24px;line-height:1.4;margin-top:28px;max-width:720px">Coba prototype-nya, tanya Si Bukti, dan beri kami masukan. Kami terbuka untuk kolaborasi dan pengembangan lebih lanjut.</p>
+      <div style="margin-top:36px;border-top:3px solid var(--ink);max-width:720px">
+        <div class="dashed" style="padding:12px 0;display:grid;grid-template-columns:200px 1fr;font-size:20px"><b>Rifky Afandi</b><span class="muted">Perancang dan pengembang: frontend, backend, keamanan</span></div>
+        <div class="dashed" style="padding:12px 0;display:grid;grid-template-columns:200px 1fr;font-size:20px"><b>Alat bantu</b><span class="muted">AI coding assistant, seluruh keluarannya diuji (lihat AI usage log)</span></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+      <div><div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path stroke="#14181c" d="M0 0.5h7m3 0h2m3 0h1m2 0h2m3 0h1m2 0h7M0 1.5h1m5 0h1m3 0h3m2 0h1m2 0h1m1 0h2m4 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h2m2 0h5m1 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h1m2 0h1m4 0h1m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1m2 0h4m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h3m1 0h2m4 0h1m2 0h1m1 0h2m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h4m2 0h1m1 0h1m1 0h1m2 0h4M0 8.5h1m1 0h5m2 0h1m1 0h1m1 0h1m3 0h1m1 0h1m2 0h1m3 0h5M0 9.5h2m3 0h1m3 0h1m3 0h3m1 0h5m1 0h1m2 0h2m1 0h4M0 10.5h3m2 0h2m1 0h1m1 0h1m1 0h3m2 0h1m2 0h2m3 0h1m2 0h1m1 0h1m1 0h1M1 11.5h2m1 0h1m3 0h2m1 0h1m1 0h1m2 0h3m1 0h1m1 0h5m1 0h4M3 12.5h2m1 0h5m3 0h1m1 0h1m2 0h2m2 0h1m4 0h2m2 0h1M1 13.5h1m1 0h3m1 0h1m5 0h1m1 0h1m1 0h3m1 0h12M1 14.5h1m2 0h3m1 0h2m1 0h7m4 0h1m2 0h3m1 0h3M1 15.5h3m4 0h4m1 0h3m5 0h1m1 0h5M1 16.5h1m1 0h5m5 0h1m1 0h1m1 0h3m2 0h4m1 0h3m2 0h1M0 17.5h1m1 0h4m2 0h2m2 0h2m2 0h1m2 0h1m1 0h1m1 0h1m1 0h3m1 0h2M0 18.5h1m1 0h5m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m3 0h1m2 0h2m1 0h1M0 19.5h3m1 0h2m1 0h1m2 0h2m3 0h2m6 0h1m3 0h4m1 0h1M0 20.5h3m1 0h1m1 0h1m1 0h2m2 0h1m1 0h1m3 0h3m5 0h1m1 0h2m2 0h1M0 21.5h1m3 0h2m1 0h3m3 0h1m1 0h2m2 0h1m1 0h8m1 0h1m1 0h1M0 22.5h1m3 0h1m1 0h1m2 0h2m2 0h2m2 0h1m1 0h1m1 0h1m5 0h2m2 0h1M0 23.5h1m3 0h1m2 0h3m3 0h2m1 0h1m4 0h3m2 0h1m4 0h1M0 24.5h1m2 0h1m2 0h1m3 0h3m1 0h1m1 0h1m1 0h1m3 0h1m1 0h6m1 0h1M8 25.5h2m2 0h1m1 0h4m1 0h3m2 0h1m3 0h1m1 0h1M0 26.5h7m2 0h1m1 0h1m5 0h1m4 0h3m1 0h1m1 0h1m1 0h2M0 27.5h1m5 0h1m1 0h2m2 0h1m2 0h4m1 0h2m1 0h2m3 0h4M0 28.5h1m1 0h3m1 0h1m1 0h7m1 0h1m3 0h2m2 0h6m2 0h1M0 29.5h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h1m2 0h2m2 0h4m2 0h1m1 0h2M0 30.5h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m1 0h1m1 0h1m1 0h1m3 0h2m2 0h1M0 31.5h1m5 0h1m2 0h1m1 0h5m3 0h3m1 0h3m2 0h1M0 32.5h7m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m3 0h1m1 0h4m1 0h1m1 0h1"/></svg>
+</div><p class="label" style="font-size:12px;margin-top:12px">Demo</p><p class="mono" style="font-size:11px;margin-top:4px;line-height:1.35;word-break:break-all;color:var(--muted)">rifkyafandi-g-231-24-0097-keamanan.vercel.app</p></div>
+      <div><div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path stroke="#14181c" d="M0 0.5h7m2 0h3m1 0h1m6 0h2m2 0h1m1 0h1m1 0h1m1 0h7M0 1.5h1m5 0h1m1 0h4m3 0h1m1 0h1m2 0h2m1 0h2m2 0h2m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m2 0h7m2 0h7m2 0h2m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m3 0h2m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h5m1 0h1m6 0h1m3 0h3m2 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m2 0h5m1 0h2m2 0h1m3 0h2m2 0h1m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 7.5h4m2 0h4m2 0h2m1 0h1m1 0h1m1 0h1M0 8.5h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m4 0h1m1 0h1m2 0h1m1 0h4m3 0h1m2 0h1M0 9.5h1m1 0h3m3 0h5m1 0h2m1 0h1m1 0h1m1 0h2m1 0h1m4 0h1m1 0h1m1 0h1m2 0h1M0 10.5h2m2 0h5m1 0h1m3 0h1m4 0h4m2 0h1m2 0h4m1 0h4M1 11.5h1m1 0h1m4 0h8m2 0h1m2 0h2m2 0h2m3 0h4m1 0h1M4 12.5h3m1 0h1m2 0h1m1 0h2m1 0h2m1 0h1m4 0h2m2 0h3m4 0h2M1 13.5h1m2 0h2m1 0h1m1 0h1m1 0h3m1 0h2m1 0h2m5 0h1m3 0h2m4 0h1M2 14.5h2m2 0h1m2 0h1m3 0h3m1 0h2m1 0h3m2 0h2m1 0h1m2 0h1m2 0h1m1 0h1M0 15.5h1m1 0h2m4 0h1m2 0h2m2 0h4m1 0h7m3 0h1m1 0h1m2 0h2M0 16.5h1m2 0h1m1 0h2m3 0h4m2 0h1m5 0h3m1 0h1m2 0h2m2 0h1m2 0h1M0 17.5h1m4 0h1m1 0h1m1 0h3m3 0h4m1 0h3m1 0h1m3 0h4m1 0h1m2 0h1M0 18.5h1m2 0h1m1 0h3m1 0h2m3 0h7m10 0h1m1 0h1m1 0h2M0 19.5h3m2 0h1m1 0h1m1 0h1m1 0h4m1 0h2m3 0h2m2 0h2m4 0h5M0 20.5h1m4 0h2m4 0h3m1 0h1m2 0h1m1 0h1m4 0h6M0 21.5h1m2 0h2m4 0h4m1 0h2m3 0h1m2 0h1m1 0h1m3 0h1m1 0h2m1 0h1m1 0h2M0 22.5h1m2 0h1m2 0h4m1 0h1m4 0h3m2 0h2m1 0h3m4 0h1m2 0h3M0 23.5h1m1 0h1m5 0h1m1 0h1m1 0h1m1 0h1m3 0h1m2 0h3m1 0h4m1 0h1m1 0h1m3 0h1M2 24.5h5m4 0h1m2 0h6m5 0h2m1 0h1m1 0h4m1 0h2M2 25.5h1m1 0h1m2 0h5m3 0h1m1 0h1m2 0h1m2 0h1m3 0h1m1 0h1m3 0h1m1 0h2M0 26.5h1m2 0h1m1 0h5m2 0h3m1 0h2m3 0h2m1 0h2m3 0h2m2 0h4M1 27.5h1m2 0h1m2 0h3m3 0h1m1 0h1m6 0h1m2 0h2m2 0h1m1 0h3M0 28.5h1m1 0h2m2 0h4m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m3 0h9M8 29.5h1m5 0h1m2 0h1m1 0h3m3 0h1m2 0h1m3 0h2m2 0h1M0 30.5h7m2 0h1m2 0h2m1 0h4m2 0h2m1 0h5m1 0h1m1 0h2m1 0h1M0 31.5h1m5 0h1m3 0h3m2 0h1m1 0h6m2 0h2m1 0h1m3 0h2m1 0h2M0 32.5h1m1 0h3m1 0h1m1 0h1m8 0h2m1 0h1m1 0h1m3 0h1m1 0h6m2 0h1M0 33.5h1m1 0h3m1 0h1m2 0h1m3 0h1m1 0h2m2 0h3m2 0h1m2 0h1m3 0h3M0 34.5h1m1 0h3m1 0h1m1 0h2m2 0h3m2 0h1m4 0h1m9 0h1m3 0h1M0 35.5h1m5 0h1m2 0h1m1 0h3m4 0h1m2 0h1m3 0h2m1 0h5m1 0h2M0 36.5h7m1 0h2m1 0h2m2 0h6m2 0h1m1 0h1m1 0h3m3 0h1m1 0h2"/></svg>
+</div><p class="label" style="font-size:12px;margin-top:12px">Kode</p><p class="mono" style="font-size:11px;margin-top:4px;line-height:1.35;word-break:break-all;color:var(--muted)">github.com/MrTMC/RIFKYAFANDI_G.231.24.0097_KeamananDatadanBlockchain_Praktek</p></div>
+    </div>
+  </div>
+  <aside class="notes">Tutup dengan ajakan, bukan ringkasan. Biarkan slide ini tampil saat tanya jawab supaya juri bisa memindai QR. Bila ada anggota tim lain, tambahkan namanya dan perannya di sini sebelum presentasi.</aside>
+  <div class="foot" data-n="12"><span>Terima kasih</span></div>
+</section>
+
+</main>
+</div>
+<div class="hint">← → pindah slide · N catatan presenter · F layar penuh</div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var deck = document.getElementById("deck");
+  var i = 0;
+  function fit() { var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720); deck.style.transform = "scale(" + s + ")"; }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle("on", k === i); });
+    history.replaceState(null, "", "#" + (i + 1));
+  }
+  window.addEventListener("resize", fit); fit();
+  var start = parseInt(location.hash.slice(1), 10); show(isNaN(start) ? 0 : start - 1);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(i + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(i - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "n" || e.key === "N") document.body.classList.toggle("shownotes");
+    else if (e.key === "f" || e.key === "F") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+  });
+  deck.addEventListener("click", function (e) { if (e.target.closest("a")) return; show(e.clientX > window.innerWidth / 2 ? i + 1 : i - 1); });
+})();
+</script>
+</body>
+</html>

@@ -188,6 +188,42 @@ d("server: login, peran, distribusi, konfirmasi", () => {
     ).rejects.toThrow(/sudah tercatat/);
   });
 
+  it("distribusi ganda untuk penerima, program, dan periode yang sama ditolak", async () => {
+    const input = {
+      recipientId: "REC-0001",
+      program: "PIP",
+      amount: 450000,
+      date: "2026-10-21",
+      period: "Periode Ganda",
+    };
+    await prepareDistribution(sql, ADMIN.pub, input);
+    // record pertama masih menunggu transaksi: pesan harus mengarahkan admin ke solusinya
+    await expect(prepareDistribution(sql, ADMIN.pub, input)).rejects.toThrow(
+      /sudah punya distribusi PIP[\s\S]*kirim atau batalkan dulu di Dashboard/,
+    );
+    // huruf besar/kecil dan jumlah berbeda tidak melewati aturan
+    await expect(
+      prepareDistribution(sql, ADMIN.pub, { ...input, period: "periode ganda", amount: 1 }),
+    ).rejects.toThrow(/sudah punya distribusi/);
+    // pengaman balapan: bila dua permintaan lolos pemeriksaan aplikasi bersamaan, INDEKS UNIK
+    // di database yang menolak yang kedua (dicoba langsung tanpa lewat pemeriksaan aplikasi).
+    const ambil = async () =>
+      (
+        await sql<{ record_id: string }[]>`
+        select record_id from distributions where period = 'Periode Ganda'`
+      )[0]!.record_id;
+    const ada = await ambil();
+    const tiruan = sql`
+      insert into distributions (record_id, recipient_id, program, amount, date, period, salt, hash, created_by)
+      select 'DIST-9999', recipient_id, program, amount, date, upper(period), salt, hash, created_by
+      from distributions where record_id = ${ada}`;
+    await expect(tiruan).rejects.toMatchObject({ constraint_name: "distributions_periode_uniq" });
+    // setelah dibatalkan, periode itu boleh dicatat lagi
+    await cancelDistribution(sql, ADMIN.pub, ada);
+    await prepareDistribution(sql, ADMIN.pub, input);
+    await cancelDistribution(sql, ADMIN.pub, await ambil());
+  });
+
   it("konfirmasi: hanya penerima pemilik; T1 wallet admin ditolak; status tersimpan", async () => {
     const recordId = "DIST-0001";
     const [row] = await sql<
@@ -354,5 +390,29 @@ d("server: login, peran, distribusi, konfirmasi", () => {
     await expect(
       sql`update recipients set program = 'Asal' where recipient_id = 'REC-0001'`,
     ).rejects.toThrow(/foreign key/);
+  });
+  it("schema.sql aman dijalankan ulang meski database sudah punya distribusi ganda lama", async () => {
+    const schema = readFileSync("supabase/schema.sql", "utf8");
+    await sql.unsafe("drop schema public cascade; create schema public;");
+    await sql.unsafe(schema);
+    await sql`insert into recipients (recipient_id, nama, jenjang, program, wallet)
+              values ('REC-0001', 'Lama', 'SD', 'PIP', ${PENERIMA.pub})`;
+    // meniru database lama: indeks unik belum ada, lalu terlanjur ada dua distribusi yang sama
+    await sql.unsafe("drop index distributions_periode_uniq");
+    const ins = (id: string) => sql`
+      insert into distributions (record_id, recipient_id, program, amount, date, period, salt, hash, created_by)
+      values (${id}, 'REC-0001', 'PIP', 1000, '2026-01-01', '2026 Semester 1',
+              ${"a".repeat(32)}, ${"b".repeat(64)}, ${ADMIN.pub})`;
+    await ins("DIST-0001");
+    await ins("DIST-0002");
+    await expect(sql.unsafe(schema)).resolves.toBeDefined(); // tidak error
+    const indeks = () =>
+      sql`select 1 from pg_indexes where indexname = 'distributions_periode_uniq'`;
+    expect(await indeks()).toHaveLength(0); // dilewati; data lama tidak disentuh
+    expect((await sql`select count(*)::int as n from distributions`)[0]!["n"]).toBe(2);
+    // setelah dirapikan, menjalankan ulang skema membuat indeksnya
+    await sql`delete from distributions where record_id = 'DIST-0002'`;
+    await sql.unsafe(schema);
+    expect(await indeks()).toHaveLength(1);
   });
 });

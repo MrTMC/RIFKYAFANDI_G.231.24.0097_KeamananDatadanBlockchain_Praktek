@@ -1,11 +1,4 @@
-import {
-  CheckCircle2,
-  Info,
-  Loader2,
-  MinusCircle,
-  RefreshCw,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Info, Loader2, MinusCircle, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useStore, type Distribution } from "@/lib/store";
@@ -61,7 +54,7 @@ export function VerifyButton({ d, size }: { d: Distribution; size?: "sm" }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${v.cls}`}
+          className={`label-mono inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 whitespace-nowrap ${v.cls}`}
           aria-label={`${v.label} — lihat rincian verifikasi ${d.recordId}`}
         >
           <v.Icon className="h-3.5 w-3.5" />

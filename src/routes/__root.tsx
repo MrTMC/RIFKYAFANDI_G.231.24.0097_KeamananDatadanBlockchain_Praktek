@@ -24,21 +24,24 @@ import { AppShell } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { initStore } from "@/lib/store";
 
+const btn =
+  "inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90";
+
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <div className="flex min-h-screen items-center justify-center bg-background px-5">
+      <div className="max-w-md">
+        <p className="label-mono text-muted-foreground">Error 404</p>
+        <h1 className="mt-3 font-display text-6xl font-bold leading-none">
+          Struk ini <span className="hl">tidak ketemu</span>.
+        </h1>
+        <p className="mt-4 text-muted-foreground">
+          Halaman yang Anda cari tidak ada atau sudah dipindahkan. Cek alamatnya, atau mulai lagi
+          dari beranda.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
+          <Link to="/" className={btn}>
+            Ke beranda
           </Link>
         </div>
       </div>
@@ -54,29 +57,30 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+    <div className="flex min-h-screen items-center justify-center bg-background px-5">
+      <div className="max-w-md">
+        <p className="label-mono text-destructive">Terjadi kesalahan</p>
+        <h1 className="mt-3 font-display text-4xl font-bold leading-tight">
+          Halaman ini gagal dimuat.
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mt-4 text-muted-foreground">
+          Ada yang salah di sisi kami. Coba muat ulang, atau kembali ke beranda.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className={btn}
           >
-            Try again
+            Coba lagi
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            Ke beranda
           </a>
         </div>
       </div>
@@ -99,8 +103,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -126,18 +128,32 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => { void initStore(); }, []);
+  useEffect(() => {
+    void initStore();
+  }, []);
   const hydrated = useHydrated();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {hydrated ? (
-        <Suspense fallback={<AppShell><Outlet /></AppShell>}>
-          <SolanaProvider><AppShell><Outlet /></AppShell></SolanaProvider>
+        <Suspense
+          fallback={
+            <AppShell>
+              <Outlet />
+            </AppShell>
+          }
+        >
+          <SolanaProvider>
+            <AppShell>
+              <Outlet />
+            </AppShell>
+          </SolanaProvider>
         </Suspense>
       ) : (
-        <AppShell><Outlet /></AppShell>
+        <AppShell>
+          <Outlet />
+        </AppShell>
       )}
       {/* Di atas, agar tidak tertutup navigasi bawah di HP. */}
       <Toaster richColors position="top-center" />

@@ -1,17 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
-import {
-  Home,
-  LayoutDashboard,
-  Users,
-  FilePlus2,
-  Search,
-  Wallet,
-  Inbox,
-  ShieldCheck,
-  Tags,
-} from "lucide-react";
+import { Home, LayoutDashboard, Users, FilePlus2, Search, Wallet, Inbox, Tags } from "lucide-react";
 import { useWallet, signOut } from "@/lib/wallet";
 import { ChatWidget } from "@/components/ChatWidget";
 
@@ -28,6 +18,15 @@ type Item = {
   label: string;
   icon: typeof Home;
 };
+
+function Wordmark({ compact = false }: { compact?: boolean }) {
+  return (
+    <span className="flex flex-col leading-none">
+      <span className="font-display text-xl font-bold tracking-tight">AidTrace</span>
+      {!compact && <span className="label-mono mt-1.5 text-sidebar-primary">Receipt · devnet</span>}
+    </span>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { wallet, role, needsLogin } = useWallet();
@@ -51,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ]
       : role === "penerima"
         ? [
-            { to: "/penerima", label: "Bantuan Saya", icon: Inbox },
+            { to: "/penerima", label: "Bantuan saya", icon: Inbox },
             { to: "/audit", label: "Audit", icon: Search },
             { to: "/connect", label: "Wallet", icon: Wallet },
           ]
@@ -64,30 +63,36 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-sidebar text-sidebar-foreground">
-        <Link to="/" className="flex items-center gap-2 px-6 py-6 font-bold text-lg">
-          <ShieldCheck className="h-6 w-6 text-sidebar-primary" /> AidTrace Receipt
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-sidebar text-sidebar-foreground">
+        <Link to="/" className="px-6 pt-7 pb-8">
+          <Wordmark />
         </Link>
-        <nav className="flex-1 px-3 space-y-1">
+        <nav className="flex-1 space-y-0.5" aria-label="Menu utama">
           {items.map((it) => (
             <Link
               key={it.to}
               to={it.to}
               activeOptions={{ exact: true }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-sidebar-accent"
-              activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
+              className="flex items-center gap-3 border-l-2 border-transparent px-6 py-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              activeProps={{
+                className:
+                  "border-sidebar-primary bg-sidebar-accent text-sidebar-accent-foreground",
+              }}
             >
-              <it.icon className="h-4 w-4" /> {it.label}
+              <it.icon className="h-4 w-4" aria-hidden="true" /> {it.label}
             </Link>
           ))}
         </nav>
-        <div className="p-4 border-t border-sidebar-border text-xs space-y-2">
-          <div>
-            Peran: <span className="font-semibold text-sidebar-primary">{roleLabel}</span>
+        <div className="space-y-2.5 border-t border-sidebar-border px-6 py-5 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="label-mono text-sidebar-foreground/60">Peran</span>
+            <span className="label-mono rounded-sm bg-sidebar-primary px-1.5 py-1 text-sidebar-primary-foreground">
+              {roleLabel}
+            </span>
           </div>
           {wallet ? (
             <>
-              <div className="font-mono break-all opacity-80">
+              <div className="break-all font-mono text-[11px] text-sidebar-foreground/70">
                 {wallet.slice(0, 6)}…{wallet.slice(-4)}
               </div>
               {needsLogin && (
@@ -95,25 +100,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                   Masuk dengan wallet
                 </Link>
               )}
-              <button onClick={() => void doSignOut()} className="underline">
+              <button
+                onClick={() => void doSignOut()}
+                className="text-sidebar-foreground/75 underline underline-offset-2 hover:text-sidebar-foreground"
+              >
                 Keluar
               </button>
             </>
           ) : (
-            <Link to="/connect" className="underline">
+            <Link
+              to="/connect"
+              className="text-sidebar-foreground/75 underline underline-offset-2 hover:text-sidebar-foreground"
+            >
               Hubungkan wallet
             </Link>
           )}
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 md:ml-64 flex flex-col min-h-screen pb-16 md:pb-0">
-        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-sidebar text-sidebar-foreground">
-          <span className="flex items-center gap-2 font-bold">
-            <ShieldCheck className="h-5 w-5 text-sidebar-primary" /> AidTrace
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="text-xs rounded-full bg-sidebar-accent px-2 py-1">{roleLabel}</span>
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col pb-16 md:ml-60 md:pb-0">
+        <header className="flex items-center justify-between bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
+          <Link to="/">
+            <Wordmark compact />
+          </Link>
+          <span className="flex items-center gap-3">
+            <span className="label-mono rounded-sm bg-sidebar-primary px-1.5 py-1 text-sidebar-primary-foreground">
+              {roleLabel}
+            </span>
             {wallet && (
               <button onClick={() => void doSignOut()} className="text-xs underline">
                 Keluar
@@ -121,24 +134,27 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </span>
         </header>
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 md:px-8 md:py-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-10 md:py-12">
           {children}
         </main>
-        <footer className="px-4 py-3 text-center text-xs bg-warning-soft text-foreground border-t">
-          AidTrace Receipt — bukti distribusi tercatat di Solana devnet (jaringan uji)
+        <footer className="label-mono border-t px-4 py-3 text-center text-muted-foreground">
+          Bukti tercatat di Solana devnet · jaringan uji, tanpa uang sungguhan
         </footer>
       </div>
 
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t flex">
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-card md:hidden"
+        aria-label="Menu utama (HP)"
+      >
         {items.map((it) => (
           <Link
             key={it.to}
             to={it.to}
             activeOptions={{ exact: true }}
-            className="flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground"
-            activeProps={{ className: "text-primary font-semibold" }}
+            className="flex flex-1 flex-col items-center gap-0.5 border-t-2 border-transparent py-2 text-[11px] text-muted-foreground"
+            activeProps={{ className: "border-ink text-foreground font-semibold" }}
           >
-            <it.icon className="h-5 w-5" /> {it.label}
+            <it.icon className="h-5 w-5" aria-hidden="true" /> {it.label}
           </Link>
         ))}
       </nav>

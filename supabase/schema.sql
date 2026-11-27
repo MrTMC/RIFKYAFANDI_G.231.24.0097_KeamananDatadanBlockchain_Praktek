@@ -69,6 +69,21 @@ create table if not exists distributions (
   created_at      timestamptz not null default now()
 );
 create index if not exists distributions_recipient_idx on distributions (recipient_id);
+-- Satu penerima, satu program, satu periode = satu distribusi (cegah pencatatan ganda; Modul 6).
+-- Pemeriksaan di aplikasi (prepareDistribution) selalu aktif. Indeks unik ini pengaman tambahan
+-- untuk permintaan bersamaan. Bila database sudah punya data ganda LAMA, indeks dilewati (dengan
+-- catatan) supaya skrip ini tetap aman dijalankan ulang; data lama tidak diubah.
+do $$
+begin
+  if exists (
+    select 1 from distributions group by recipient_id, program, lower(period) having count(*) > 1
+  ) then
+    raise notice 'distributions_periode_uniq dilewati: ada distribusi ganda lama (penerima + program + periode sama).';
+  else
+    create unique index if not exists distributions_periode_uniq
+      on distributions (recipient_id, program, lower(period));
+  end if;
+end $$;
 
 -- Nonce login yang sudah dipakai (mencegah replay tanda tangan login).
 create table if not exists login_nonces (

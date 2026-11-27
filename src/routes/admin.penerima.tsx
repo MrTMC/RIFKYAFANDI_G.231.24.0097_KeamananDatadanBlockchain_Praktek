@@ -264,7 +264,12 @@ function RecipientsPage() {
                     </Button>
                     <Button
                       size="sm"
-                      variant={r.aktif ? "destructive" : "default"}
+                      variant="outline"
+                      className={
+                        r.aktif
+                          ? "border-destructive/50 text-destructive hover:bg-destructive-soft hover:text-destructive"
+                          : ""
+                      }
                       disabled={busy === r.recipientId}
                       onClick={() => void toggle(r)}
                     >

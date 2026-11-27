@@ -99,7 +99,7 @@ Diuji lokal dengan Supabase dan Solana devnet sungguhan.
 
 Kekeliruan yang ditemukan dan diperbaiki: catatan status yang digabung dalam satu teks membuat model menjelaskan "Tercatat" dengan arti "Menunggu transaksi". Catatan dipecah per status dan jawaban menjadi benar.
 
-Tes otomatis: `npm test` (35 lulus; 10 tes integrasi butuh `TEST_DATABASE_URL`). Tes AI ada di `src/test/ai.test.ts`.
+Tes otomatis: `npm test` (43 lulus tanpa database; dengan database uji 54 lulus dan 1 gagal karena artefak jam PGlite, lihat `docs/MODUL-6.md`). Tes AI ada di `src/test/ai.test.ts`.
 
 ## 9. Keamanan dan etika
 

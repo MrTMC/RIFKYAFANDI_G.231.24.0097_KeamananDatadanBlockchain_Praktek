@@ -79,11 +79,11 @@ function ConnectPage() {
         sub="Hubungkan Phantom (jaringan Solana devnet), lalu tanda tangani pesan login."
       />
       <div
-        className="rounded-xl border-2 border-primary/30 bg-secondary p-4 flex gap-3 text-secondary-foreground mb-6"
+        className="mb-6 flex gap-3 border-l-4 border-foreground bg-accent p-4 text-accent-foreground"
         role="note"
       >
-        <ShieldAlert className="h-6 w-6 shrink-0" />
-        <p className="font-semibold">
+        <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <p className="font-medium">
           AidTrace tidak akan pernah meminta seed phrase atau private key. Login hanya
           menandatangani pesan — tidak ada dana yang berpindah.
         </p>
@@ -101,11 +101,8 @@ function ConnectPage() {
             </Warn>
           )}
 
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-              1
-            </span>
-            Hubungkan wallet
+          <div className="label-mono border-b border-foreground pb-2">
+            Langkah 1 · Hubungkan wallet
           </div>
           <Suspense fallback={<Loading text="Memuat tombol wallet…" />}>
             <WalletButton />
@@ -147,11 +144,8 @@ function ConnectPage() {
                 </Warn>
               )}
 
-              <div className="flex items-center gap-2 text-sm font-semibold pt-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">
-                  2
-                </span>
-                Masuk
+              <div className="label-mono border-b border-foreground pb-2 pt-4">
+                Langkah 2 · Masuk
               </div>
               {needsLogin && (
                 <Button onClick={doSignIn} disabled={busy}>
