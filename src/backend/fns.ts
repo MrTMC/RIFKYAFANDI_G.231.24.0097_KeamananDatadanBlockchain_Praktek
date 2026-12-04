@@ -95,6 +95,30 @@ export const logout = createServerFn({ method: "POST" }).handler(() =>
   }),
 );
 
+// ------------------------------------------------------------------ tautan bukti (publik)
+
+/**
+ * Membuka satu distribusi lewat tautan bukti milik penerima. Tidak butuh login: yang menjadi
+ * kuncinya adalah kode bukti (salt 128-bit). Dibatasi 20 permintaan per menit per IP.
+ */
+export const getBuktiFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    valid(z.object({ recordId: recordIdSchema, kode: z.string().regex(/^[0-9a-f]{32}$/) })),
+  )
+  .handler(({ data }) =>
+    run(async () => {
+      const [{ bataniLaju }, { UserError }] = await Promise.all([
+        import("./rateLimit"),
+        import("./service"),
+      ]);
+      const ip = (getRequestHeader("x-forwarded-for") ?? "").split(",")[0]?.trim() || "lokal";
+      if (!bataniLaju(`bukti:${ip}`, Date.now(), 20))
+        throw new UserError("Terlalu banyak permintaan. Tunggu semenit lalu coba lagi.");
+      const c = await ctx();
+      return c.service.getBukti(c.sql, data.recordId, data.kode);
+    }),
+  );
+
 // ------------------------------------------------------------------ admin
 
 export const createProgramFn = createServerFn({ method: "POST" })

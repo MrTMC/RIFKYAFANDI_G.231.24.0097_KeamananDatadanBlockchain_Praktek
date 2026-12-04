@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { verifyAll } from "@/lib/verify";
 import { Label } from "@/components/ui/label";
 import { STATUS_LABEL, rupiah, useStore, useStoreError, type Status } from "@/lib/store";
+import { useWallet } from "@/lib/wallet";
 import { explorerUrl } from "@/services/blockchainService";
 import { Empty, ErrorBox, Loading, PageTitle, StatusBadge, selectCls } from "@/components/states";
 import { Stat } from "@/components/Stat";
@@ -14,40 +15,44 @@ import { VerifyButton } from "@/components/VerifyButton";
 export const Route = createFileRoute("/audit")({
   head: () => ({
     meta: [
-      { title: "Audit Publik — AidTrace Receipt" },
+      { title: "Audit — AidTrace Receipt" },
       {
         name: "description",
         content:
-          "Tabel distribusi bantuan, verifikasi hash, dan statistik konfirmasi — tanpa login.",
+          "Angka transparansi dan bukti on-chain setiap distribusi bantuan. Identitas penerima dilindungi.",
       },
-      { property: "og:title", content: "Audit Publik — AidTrace Receipt" },
+      { property: "og:title", content: "Audit — AidTrace Receipt" },
       {
         property: "og:description",
         content:
-          "Tabel distribusi bantuan, verifikasi hash, dan statistik konfirmasi — tanpa login.",
+          "Angka transparansi dan bukti on-chain setiap distribusi bantuan. Identitas penerima dilindungi.",
       },
     ],
   }),
   component: Audit,
 });
 
-const STATUSES = Object.keys(STATUS_LABEL) as Status[];
+const STATUSES = (Object.keys(STATUS_LABEL) as Status[]).filter((s) => s !== "MENUNGGU_CHAIN");
 
 function Audit() {
   const store = useStore();
   const err = useStoreError();
+  const { role } = useWallet();
   const [prog, setProg] = useState("");
   const [stat, setStat] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   if (err) return <ErrorBox>{err}</ErrorBox>;
   if (!store) return <Loading />;
-  // Hanya field non-identitas; nama penerima tidak pernah dibaca di halaman ini.
-  const jenjangOf = new Map(store.recipients.map((r) => [r.recipientId, r.jenjang]));
-  const all = store.distributions;
+
+  // Audit hanya memuat distribusi yang sudah tercatat di devnet (yang menunggu transaksi
+  // adalah urusan admin di Dashboard). Angka dihitung server, bukan dari baris di bawah.
+  const all = store.distributions.filter((d) => d.status !== "MENUNGGU_CHAIN");
   const rows = all.filter((d) => (!prog || d.program === prog) && (!stat || d.status === stat));
-  const total = all.reduce((s, d) => s + d.amount, 0);
-  const confirmed = all.filter((d) => d.status !== "TERCATAT").length;
-  const bad = all.filter((d) => d.status === "DIKONFIRMASI_TIDAK_SESUAI").length;
+  const rg = store.ringkasan;
+  const dikonfirmasi =
+    (rg.perStatus.DIKONFIRMASI_SESUAI ?? 0) + (rg.perStatus.DIKONFIRMASI_TIDAK_SESUAI ?? 0);
+  const bad = rg.perStatus.DIKONFIRMASI_TIDAK_SESUAI ?? 0;
+  // Wallet penerima hanya ada di data admin dan pemilik; baris anonim memakai pemeriksaan on-chain.
   const walletOf = new Map(store.recipients.map((r) => [r.recipientId, r.walletAddress]));
   const busy = progress !== null && progress.done < progress.total;
   const checkAll = () =>
@@ -57,22 +62,43 @@ function Audit() {
       (done, total) => setProgress({ done, total }),
     );
 
+  const catatan =
+    role === "admin"
+      ? "Tampilan admin: semua distribusi tampil lengkap dan bisa diverifikasi penuh."
+      : role === "penerima"
+        ? "Distribusi Anda ditandai “Anda” dan bisa diverifikasi penuh. Distribusi penerima lain tampil anonim, jadi hanya bisa dicek on-chain."
+        : "Tampilan publik: identitas penerima tidak ditampilkan. Setiap distribusi bisa dicek buktinya di blockchain. Verifikasi penuh hanya untuk admin, pemilik, atau pemegang tautan bukti dari penerima.";
+
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Audit publik"
-        sub="Siapa pun dapat memeriksa tanpa login. Identitas penerima tidak ditampilkan."
-      />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Total disalurkan" value={rupiah(total)} />
+      <PageTitle title="Audit" sub={catatan} />
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
+        <Stat label="Total disalurkan" value={rupiah(rg.totalNominal)} />
         <Stat
           label="Dikonfirmasi penerima"
-          value={`${all.length ? Math.round((confirmed / all.length) * 100) : 0}%`}
+          value={`${rg.jumlah ? Math.round((dikonfirmasi / rg.jumlah) * 100) : 0}%`}
           tone="success"
         />
         <Stat label="Laporan tidak sesuai" value={String(bad)} tone="danger" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
+
+      {rg.perProgram.length > 0 && (
+        <div>
+          <p className="label-mono border-b-2 border-ink pb-2">Per program</p>
+          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {rg.perProgram.map((p) => (
+              <li key={p.program} className="dashed-rule flex items-baseline justify-between py-2">
+                <span className="font-medium">{p.program}</span>
+                <span className="tnum font-mono text-sm text-muted-foreground">
+                  {p.jumlah}× · {rupiah(p.nominal)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="fp">Program</Label>
           <select
@@ -124,8 +150,9 @@ function Audit() {
           </div>
         )}
         <p className="basis-full text-xs text-muted-foreground">
-          Verifikasi membaca transaksi langsung dari Solana devnet: format memo, hash, signer admin,
-          dan konfirmasi penerima. Klik badge hasil untuk melihat rinciannya.
+          Verifikasi membaca transaksi langsung dari Solana devnet. Pada distribusi yang tampil
+          anonim, yang diperiksa: format memo, penanda tangan admin, dan konfirmasi di chain. Pada
+          distribusi lengkap, ditambah kecocokan hash dengan data dan wallet penerima.
         </p>
       </div>
       {rows.length === 0 ? (
@@ -163,10 +190,23 @@ function Audit() {
               {rows.map((d) => (
                 <tr key={d.recordId}>
                   <td className="px-4 py-3 font-mono whitespace-nowrap">{d.recordId}</td>
-                  <td className="px-4 py-3 font-mono whitespace-nowrap">{d.recipientId}</td>
+                  <td className="px-4 py-3 font-mono whitespace-nowrap">
+                    {d.anonim ? (
+                      <span className="text-muted-foreground">Anonim</span>
+                    ) : role === "penerima" ? (
+                      <>
+                        {d.recipientId}{" "}
+                        <span className="label-mono rounded-sm bg-marker px-1.5 py-1 text-ink">
+                          Anda
+                        </span>
+                      </>
+                    ) : (
+                      d.recipientId
+                    )}
+                  </td>
                   <td className="px-4 py-3 whitespace-nowrap">{d.program}</td>
-                  <td className="px-4 py-3">{jenjangOf.get(d.recipientId) ?? "—"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{rupiah(d.amount)}</td>
+                  <td className="px-4 py-3">{d.jenjang ?? "—"}</td>
+                  <td className="tnum px-4 py-3 whitespace-nowrap">{rupiah(d.amount)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">{d.date}</td>
                   <td className="px-4 py-3">
                     <StatusBadge s={d.status} />

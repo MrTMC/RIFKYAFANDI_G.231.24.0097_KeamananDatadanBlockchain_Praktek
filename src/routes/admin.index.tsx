@@ -133,6 +133,7 @@ function PendingRow({ d }: { d: Distribution }) {
         await finalizeDistribution(d.recordId, sig);
         toast.success(`${d.recordId} tercatat`);
       } else {
+        if (!d.hash) throw new Error("Hash distribusi tidak tersedia. Muat ulang halaman.");
         await sendDistributionTx(d.recordId, d.hash);
         toast.success(`${d.recordId} tercatat`);
       }

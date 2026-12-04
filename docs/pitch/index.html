@@ -92,7 +92,7 @@ body.shownotes .slide.on .notes { display: block; }
           <p class="label" style="font-size:12px;text-align:right">No.<br /><span style="color:var(--ink)">DIST-0011</span></p>
         </header>
         <dl style="margin:22px 0 0;border-top:1.5px dashed var(--line)">
-          <div class="row"><dt>Penerima</dt><dd>REC-0003</dd></div>
+          <div class="row"><dt>Penerima</dt><dd>Anonim</dd></div>
           <div class="row"><dt>Program</dt><dd>KIP Kuliah</dd></div>
           <div class="row"><dt>Jenjang</dt><dd>Kuliah</dd></div>
           <div class="row"><dt>Periode</dt><dd>2026 Semester 1</dd></div>
@@ -102,14 +102,14 @@ body.shownotes .slide.on .notes { display: block; }
           <span class="stamp">Dikonfirmasi<br />sesuai</span>
         </div>
         <dl style="margin:22px 0 0;border-top:1.5px dashed var(--line)">
-          <div class="row"><dt>Hash</dt><dd>6e66cf6747…58dad7</dd></div>
+          <div class="row"><dt>Hash</dt><dd>dikunci di devnet</dd></div>
           <div class="row"><dt>Transaksi</dt><dd>2YtAuDJe… (devnet)</dd></div>
         </dl>
-        <p class="label" style="font-size:12px;text-align:center;margin-top:18px">Nama penerima tidak dicetak</p>
+        <p class="label" style="font-size:12px;text-align:center;margin-top:18px">Identitas penerima tidak ditampilkan</p>
       </article>
     </div>
   </div>
-  <aside class="notes">Pembuka singkat: sebut nama proyek dan tagline. Struk di kanan adalah data nyata dari prototype (devnet, data dummy), bukan mockup. Jangan jelaskan teknologi dulu; mulai dari masalah di slide berikutnya.</aside>
+  <aside class="notes">Pembuka singkat: sebut nama proyek dan tagline. Struk di kanan adalah data nyata dari prototype (devnet, data dummy) dalam tampilan publik: identitas penerima disembunyikan. Jangan jelaskan teknologi dulu; mulai dari masalah di slide berikutnya.</aside>
   <div class="foot" data-n="01"><span>AidTrace Receipt</span></div>
 </section>
 
@@ -139,7 +139,7 @@ body.shownotes .slide.on .notes { display: block; }
     <div class="rows" style="border-top:3px solid var(--ink)">
       <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Catat dan hash</b><span class="muted">Data diringkas jadi sidik jari SHA-256, dikunci di devnet.</span></div>
       <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Konfirmasi penerima</b><span class="muted">Dari wallet miliknya sendiri, bukan dari admin.</span></div>
-      <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Audit publik</b><span class="muted">Tanpa login. Empat pemeriksaan langsung ke blockchain.</span></div>
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Audit publik</b><span class="muted">Tanpa login. Cek on-chain anonim; verifikasi penuh lewat tautan bukti dari penerima.</span></div>
       <div style="display:grid;grid-template-columns:260px 1fr;gap:18px;padding:15px 0;font-size:22px"><b class="disp" style="font-size:24px">Si Bukti</b><span class="muted">Asisten AI yang menjelaskan dan mengecek, tidak memvonis.</span></div>
     </div>
     <div>
@@ -161,7 +161,7 @@ body.shownotes .slide.on .notes { display: block; }
     <div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:12px 0;border-bottom:1.5px solid var(--ink)"><span class="label" style="font-size:13px">Pengguna</span><span class="label" style="font-size:13px">Kebutuhan</span><span class="label" style="font-size:13px">Cara memakai AidTrace</span></div>
     <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Admin program</b><span>Penyaluran yang bisa dipertanggungjawabkan</span><span class="muted">Mencatat distribusi, menandatangani memo di Phantom</span></div>
     <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Penerima bantuan</b><span>Menyatakan dana diterima sesuai atau tidak</span><span class="muted">Masuk dengan wallet, klik Sesuai atau Tidak sesuai</span></div>
-    <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Publik dan auditor</b><span>Memeriksa tanpa percaya admin dan tanpa login</span><span class="muted">Halaman Audit membaca devnet, 4 pemeriksaan</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:300px 1fr 1fr;gap:34px;padding:24px 0;font-size:24px;line-height:1.3"><b class="disp" style="font-size:30px">Publik dan auditor</b><span>Memeriksa tanpa percaya admin dan tanpa login</span><span class="muted">Audit: cek on-chain tanpa login; verifikasi penuh lewat tautan bukti penerima</span></div>
   </div>
   <aside class="notes">Tiga peran. Tekankan yang ketiga: auditor tidak perlu akun dan tidak perlu mempercayai kami. Itu inti nilai proyek.</aside>
   <div class="foot" data-n="04"><span>Target pengguna</span></div>
@@ -190,7 +190,7 @@ body.shownotes .slide.on .notes { display: block; }
     </div>
   </div>
   <p style="font-size:24px;line-height:1.4;margin-top:34px;max-width:1080px"><b>Lebih baik dari spreadsheet atau database biasa</b> karena perubahan diam-diam ketahuan, dan verifikasinya tidak bergantung pada server kami.</p>
-  <aside class="notes">Jelaskan dengan jujur: kami tidak menyimpan semua data di blockchain. Kami menyimpan bukti dan status penting; data pribadi tetap off-chain demi privasi dan efisiensi. Ubah satu angka di database, dan hash-nya tidak cocok lagi dengan yang terkunci di chain.</aside>
+  <aside class="notes">Jelaskan dengan jujur: kami tidak menyimpan semua data di blockchain. Kami menyimpan bukti dan status penting; data pribadi tetap off-chain demi privasi dan efisiensi. Ubah satu angka di database, dan hash-nya tidak cocok lagi dengan yang terkunci di chain; admin dan pemilik langsung melihatnya.</aside>
   <div class="foot" data-n="05"><span>Mengapa Web3</span></div>
 </section>
 
@@ -203,12 +203,12 @@ body.shownotes .slide.on .notes { display: block; }
     <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">02</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Hash dihitung</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">SHA-256, tanpa nama penerima</p></div></div>
     <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">03</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Memo ke devnet</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Ditandatangani admin di Phantom</p></div></div>
     <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">04</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Penerima konfirmasi</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Sesuai atau tidak, dari wallet-nya</p></div></div>
-    <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">05</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Publik memverifikasi</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Browser membaca devnet langsung</p></div></div>
+    <div style="padding:0 14px"><div class="topline" style="min-height:236px"><span class="mono" style="font-size:15px;color:var(--muted)">05</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px">Publik memverifikasi</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">Browser membaca devnet; tautan bukti dari penerima</p></div></div>
     <div style="padding-left:14px"><div class="topline" style="min-height:236px;border-color:var(--ok)"><span class="mono" style="font-size:15px;color:var(--ok)">06</span><p class="disp" style="font-size:30px;line-height:1.08;margin-top:12px;color:var(--ok)">Status valid</p><p class="muted" style="font-size:19px;margin-top:14px;line-height:1.35">4 pemeriksaan lolos</p></div></div>
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:46px;margin-top:30px">
     <div><p class="label" style="font-size:13px;color:var(--ink)">On-chain (publik)</p><p class="mono" style="font-size:15px;margin-top:8px;line-height:1.5;color:var(--muted)">AIDTRACE|v1|DIST|DIST-0011|6e66cf67…<br />AIDTRACE|v1|CONF|DIST-0011|6e66cf67…|SESUAI</p></div>
-    <div><p class="label" style="font-size:13px;color:var(--ink)">Empat pemeriksaan di halaman Audit</p><p class="mono" style="font-size:15px;margin-top:8px;line-height:1.5;color:var(--muted)">format memo · hash cocok<br />penanda tangan admin sah · konfirmasi penerima sah</p></div>
+    <div><p class="label" style="font-size:13px;color:var(--ink)">Pemeriksaan penuh (admin, pemilik, tautan bukti)</p><p class="mono" style="font-size:15px;margin-top:8px;line-height:1.5;color:var(--muted)">format memo · hash cocok dengan data<br />penanda tangan admin sah · konfirmasi penerima sah</p></div>
   </div>
   <aside class="notes">Ikuti garis dari kiri ke kanan. Titik penting: langkah 5 dilakukan di browser auditor, bukan di server kami, jadi auditor tidak perlu mempercayai kami. Empat pemeriksaan di bawah adalah yang sama dengan yang akan terlihat di demo.</aside>
   <div class="foot" data-n="06"><span>Alur sistem</span></div>
@@ -225,7 +225,7 @@ body.shownotes .slide.on .notes { display: block; }
         <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">2</span>Hubungkan Phantom, tampilkan public key</li>
         <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">3</span>Masuk (tanda tangan pesan, tanpa biaya)</li>
         <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">4</span>Fitur utama: catat distribusi atau konfirmasi penerima</li>
-        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">5</span>Audit: Verifikasi, buka rincian 4 pemeriksaan</li>
+        <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">5</span>Audit: cek on-chain; sebagai penerima, salin tautan bukti lalu buka di tab tamu</li>
         <li class="dashed" style="display:grid;grid-template-columns:54px 1fr;padding:11px 0;font-size:22px"><span class="mono muted">6</span>Si Bukti: “Cek DIST-0011, sudah sah belum?”</li>
       </ol>
     </div>
@@ -243,7 +243,7 @@ body.shownotes .slide.on .notes { display: block; }
 </div></div>
     </div>
   </div>
-  <aside class="notes">Demo harus singkat dan jelas. Kalau Phantom bermasalah di panggung, langsung ke langkah 5 dan 6, keduanya tidak butuh wallet. Jangan improvisasi di luar enam langkah ini.</aside>
+  <aside class="notes">Demo harus singkat dan jelas. Kalau Phantom bermasalah di panggung, langsung ke langkah 5 (tab Audit sebagai tamu) dan 6, keduanya tidak butuh wallet. Siapkan satu tautan bukti di tab terpisah. Jangan improvisasi di luar enam langkah ini.</aside>
   <div class="foot" data-n="07"><span>Demo</span></div>
 </section>
 
@@ -251,15 +251,15 @@ body.shownotes .slide.on .notes { display: block; }
 <section class="slide">
   <p class="label">Keunggulan</p>
   <h2 style="font-size:58px;line-height:1;margin-top:18px">Kenapa ini <span class="hl">berbeda</span>.</h2>
-  <div style="margin-top:40px;border-top:3px solid var(--ink)">
-    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Verifikasi tanpa percaya server</b><span class="muted" style="font-size:21px">Browser auditor membaca devnet langsung</span></div>
-    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Penerima ikut menandatangani</b><span class="muted" style="font-size:21px">Konfirmasi dari wallet pemilik, bukan dari admin</span></div>
-    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Privasi sejak desain</b><span class="muted" style="font-size:21px">Nama tidak masuk hash, chain, maupun AI</span></div>
-    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">AI yang tahu batasnya</b><span class="muted" style="font-size:21px">Hanya membaca, hak akses dari login, input berbahaya disaring</span></div>
-    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:21px 0;align-items:baseline"><b class="disp" style="font-size:29px">Perubahan ketahuan</b><span class="muted" style="font-size:21px">Ubah satu kolom di database, Audit menjawab “Tidak cocok”</span></div>
+  <div style="margin-top:30px;border-top:3px solid var(--ink)">
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:15px 0;align-items:baseline"><b class="disp" style="font-size:29px">Verifikasi tanpa percaya server</b><span class="muted" style="font-size:21px">Browser auditor membaca devnet langsung</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:15px 0;align-items:baseline"><b class="disp" style="font-size:29px">Penerima ikut menandatangani</b><span class="muted" style="font-size:21px">Konfirmasi dari wallet pemilik, bukan dari admin</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:15px 0;align-items:baseline"><b class="disp" style="font-size:29px">Privasi sejak desain</b><span class="muted" style="font-size:21px">Penerima lain tidak bisa melihat data Anda; nama tidak masuk chain atau AI</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:15px 0;align-items:baseline"><b class="disp" style="font-size:29px">AI yang tahu batasnya</b><span class="muted" style="font-size:21px">Hanya membaca, hak akses dari login, input berbahaya disaring</span></div>
+    <div class="dashed" style="display:grid;grid-template-columns:430px 1fr;gap:30px;padding:15px 0;align-items:baseline"><b class="disp" style="font-size:29px">Perubahan ketahuan</b><span class="muted" style="font-size:21px">Ubah satu kolom di database, admin dan pemilik langsung melihat “Tidak cocok”</span></div>
   </div>
-  <p class="mono" style="font-size:16px;color:var(--muted);margin-top:26px">55 tes otomatis · 7 transaksi devnet berstatus finalized</p>
-  <aside class="notes">Pilih dua yang paling Anda kuasai untuk dijelaskan lebih dalam. Kalau juri bertanya soal kelemahan, pindah ke slide berikutnya. Angka 55 tes dan 7 transaksi bisa dibuktikan di docs/MODUL-6.md.</aside>
+  <p class="mono" style="font-size:16px;color:var(--muted);margin-top:20px">63 tes otomatis · 7 transaksi devnet berstatus finalized</p>
+  <aside class="notes">Pilih dua yang paling Anda kuasai untuk dijelaskan lebih dalam. Kalau juri bertanya soal kelemahan, pindah ke slide berikutnya. Angka 63 tes dan 7 transaksi bisa dibuktikan di docs/MODUL-6.md.</aside>
   <div class="foot" data-n="08"><span>Keunggulan</span></div>
 </section>
 
@@ -275,7 +275,7 @@ body.shownotes .slide.on .notes { display: block; }
       <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Bukan bukti uang sampai.</b> Blockchain membuktikan data tidak diubah diam-diam; yang menyatakan dana diterima adalah penerima.</div>
       <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Konfirmasi bisa ditekan.</b> Teknologi tidak bisa mencegah penerima mengonfirmasi di bawah tekanan.</div>
       <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Data salah dari awal tetap salah.</b> Admin yang mencatat nominal keliru, tercatat keliru.</div>
-      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Keamanan belum penuh.</b> Belum ada CSP dan pembatas laju terdistribusi.</div>
+      <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Keamanan belum penuh.</b> Tautan bukti tidak bisa dicabut; belum ada CSP dan pembatas laju terdistribusi.</div>
       <div class="dashed" style="padding:16px 0;font-size:23px;line-height:1.35"><b>Infrastruktur gratis.</b> Database gratis bisa di-pause dan devnet bisa di-reset.</div>
     </div>
   </div>
@@ -303,7 +303,7 @@ body.shownotes .slide.on .notes { display: block; }
   <p class="label">Roadmap</p>
   <h2 style="font-size:58px;line-height:1;margin-top:18px">Dari prototype ke <span class="hl">pilot</span>.</h2>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:50px">
-    <div class="topline" style="border-color:var(--ok)"><p class="label" style="color:var(--ok);font-size:13px">Sekarang · selesai</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Prototype di devnet</li><li style="padding:7px 0">Login wallet, catat, konfirmasi, audit</li><li style="padding:7px 0">Si Bukti per peran</li><li style="padding:7px 0">55 tes otomatis</li></ul></div>
+    <div class="topline" style="border-color:var(--ok)"><p class="label" style="color:var(--ok);font-size:13px">Sekarang · selesai</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Prototype di devnet</li><li style="padding:7px 0">Login wallet, catat, konfirmasi, audit</li><li style="padding:7px 0">Si Bukti per peran</li><li style="padding:7px 0">63 tes otomatis</li></ul></div>
     <div class="topline"><p class="label" style="font-size:13px">3 bulan</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Penerima mendaftarkan wallet sendiri dengan kode verifikasi</li><li style="padding:7px 0">Content-Security-Policy</li><li style="padding:7px 0">Pembatas laju terdistribusi</li></ul></div>
     <div class="topline"><p class="label" style="font-size:13px">6 bulan</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Program Solana khusus menggantikan memo</li><li style="padding:7px 0">Audit keamanan pihak ketiga</li><li style="padding:7px 0">Database produksi</li></ul></div>
     <div class="topline"><p class="label" style="font-size:13px">12 bulan</p><ul class="plain" style="margin-top:16px;font-size:19px;line-height:1.35"><li style="padding:7px 0">Pilot dengan satu penyelenggara bantuan atau kampus</li></ul></div>

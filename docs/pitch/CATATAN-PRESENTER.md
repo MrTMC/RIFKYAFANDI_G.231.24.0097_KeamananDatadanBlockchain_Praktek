@@ -8,7 +8,7 @@ Deck: [`index.html`](index.html) (presentasi di browser) dan [`AidTrace-Receipt-
 
 | Slide | Isi | Waktu | Kalimat kunci |
 | --- | --- | --- | --- |
-| 1 | Judul | 0:20 | "Struk ini bukan mockup, ini data nyata dari prototype kami." |
+| 1 | Judul | 0:20 | "Struk ini data nyata dari prototype kami, dalam tampilan publik: identitas penerima disembunyikan." |
 | 2 | Masalah | 0:50 | "Bantuan sudah ditransfer. Siapa yang bisa membuktikannya?" |
 | 3 | Solusi | 0:40 | "Kami membangun tanda terima digital untuk admin, penerima, dan auditor." |
 | 4 | Pengguna | 0:30 | "Auditor tidak butuh akun dan tidak perlu percaya pada kami." |
@@ -38,10 +38,10 @@ Kalau waktu mepet, ringkas slide 4, 8, dan 10. Jangan melewati slide 9 (batasan)
 2. Hubungkan Phantom: tampilkan public key di sidebar.
 3. Masuk dengan wallet (tanda tangan pesan, tanpa biaya).
 4. Fitur utama: admin mencatat distribusi, atau penerima mengonfirmasi.
-5. Halaman Audit: klik **Verifikasi**, buka rincian empat pemeriksaan.
+5. Halaman Audit sebagai tamu: klik **Cek on-chain**, buka rincian. Lalu login sebagai penerima, **Salin tautan bukti**, buka di tab tamu untuk verifikasi penuh.
 6. Si Bukti: ketik "Cek DIST-0011, sudah sah belum?".
 
-Bonus bila ada waktu dan penonton tertarik (bukti deteksi perubahan): ubah satu kolom `amount` di Supabase, lalu verifikasi ulang di Audit sampai muncul "Tidak cocok".
+Bonus bila ada waktu dan penonton tertarik (bukti deteksi perubahan): ubah satu kolom `amount` di Supabase, lalu verifikasi ulang sebagai admin di Audit (atau lewat tautan bukti) sampai muncul "Tidak cocok". Pemeriksaan on-chain untuk tamu memang tidak menyentuh data tersimpan.
 
 ## Tanya jawab juri: jawaban yang jujur
 
@@ -59,6 +59,12 @@ Konfirmasi hanya sah bila ditandatangani wallet penerima yang terdaftar. Wallet 
 
 **Apakah nama penerima aman?**
 Nama hanya di database (off-chain). Publik tidak melihatnya, hash tidak memuatnya, dan AI tidak pernah menerimanya. Row Level Security aktif tanpa policy sehingga akses hanya lewat server.
+
+**Apakah penerima lain bisa melihat atau memverifikasi data saya?**
+Tidak. Server hanya mengirim ID penerima, wallet, salt, hash, dan nominal laporan ke admin dan pemilik distribusi. Tamu dan penerima lain menerima baris anonim, jadi tidak ada yang bisa dibaca lewat DevTools. Penyaringannya diuji dengan memeriksa JSON yang sampai ke browser. Pemilik boleh membagikan tautan bukti ke pihak yang ia pilih; tautan itu tidak bisa dicabut.
+
+**Kalau publik tidak melihat data lengkap, apa yang bisa diaudit?**
+Angka transparansi (total, per program, persentase konfirmasi) dihitung server, dan setiap distribusi bisa dicek on-chain secara anonim: format memo, penanda tangan admin, dan konfirmasi di chain. Yang tidak bisa dicek publik adalah kecocokan dengan data tersimpan; itu hanya untuk admin, pemilik, atau pemegang tautan bukti. Kami menerima trade-off ini demi privasi.
 
 **Kenapa memo, bukan smart contract?**
 Untuk prototype, memo lebih sederhana dan mudah diaudit lewat Solana Explorer. Kelemahannya, tidak ada logika di chain yang memaksa aturan; aturan dijaga server dan pemeriksaan di halaman Audit. Program Solana khusus ada di roadmap 6 bulan.
@@ -89,4 +95,4 @@ Angka dan status penting harus dihitung kode, hak akses harus dijaga di server d
 - "Kami menggunakan blockchain untuk menyimpan bukti dan status penting, sedangkan data pribadi tetap off-chain demi privasi dan efisiensi."
 - "Prototype ini berjalan di devnet dengan data contoh. Arsitekturnya sengaja dirancang agar bisa naik ke tahap berikutnya."
 
-Hindari: "semua data kami ada di blockchain", "tidak bisa diretas", "menjamin uang sampai".
+Hindari: "semua data kami ada di blockchain", "tidak bisa diretas", "menjamin uang sampai", "siapa pun bisa memverifikasi penuh".

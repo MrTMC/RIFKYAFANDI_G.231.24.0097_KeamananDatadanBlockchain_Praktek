@@ -40,15 +40,6 @@ function ConnectPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nav = useNavigate();
-  const registeredAs = !wallet
-    ? ""
-    : store?.admins.includes(wallet)
-      ? "Admin"
-      : (() => {
-          const r = store?.recipients.find((x) => x.walletAddress === wallet && x.aktif);
-          return r ? `Penerima (${r.recipientId})` : "belum terdaftar (publik)";
-        })();
-
   // Arahkan ke dashboard hanya tepat setelah login di halaman ini, supaya pengguna yang
   // sudah masuk tetap bisa membuka halaman ini untuk ganti akun.
   const [justSignedIn, setJustSignedIn] = useState(false);
@@ -124,8 +115,10 @@ function ConnectPage() {
                   <Copy className="h-3.5 w-3.5" /> Salin alamat
                 </Button>
               </div>
-              <p className="text-sm">
-                Wallet ini terdaftar sebagai: <b>{registeredAs}</b>
+              <p className="text-sm text-muted-foreground">
+                {loggedIn
+                  ? `Masuk sebagai ${role === "admin" ? "Admin" : role === "penerima" ? "Penerima" : "publik"}.`
+                  : "Wallet terhubung. Peran Anda diperiksa server setelah Anda masuk; daftar wallet terdaftar tidak ditampilkan ke siapa pun."}
               </p>
               <SwitchAccountHelp />
               {balanceLamports === 0 && (

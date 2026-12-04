@@ -25,18 +25,38 @@ export type Recipient = {
 
 export type Distribution = {
   recordId: string;
+  /** ID penerima. Untuk baris anonim (bukan admin atau pemilik) selalu "anonim". */
   recipientId: string;
   program: Program;
+  jenjang?: Jenjang;
   amount: number;
   date: string; // YYYY-MM-DD
   period: string;
-  salt: string;
-  hash: string;
+  /** Salt dan hash HANYA dikirim ke admin dan pemilik distribusi (bukan ke tamu atau penerima lain). */
+  salt?: string;
+  hash?: string;
   distSignature: string | null;
   status: Status;
-  createdBy: string;
+  createdBy?: string;
   actualAmount?: number;
   confSignature?: string;
+  /** true = dilihat sebagai pihak lain: tanpa identitas penerima, salt, hash, dan nominal diterima. */
+  anonim?: boolean;
+};
+
+/** Angka transparansi untuk semua peran, dihitung server dari distribusi yang sudah tercatat. */
+export type Ringkasan = {
+  jumlah: number;
+  totalNominal: number;
+  perStatus: Partial<Record<Status, number>>;
+  perProgram: { program: string; jumlah: number; nominal: number }[];
+};
+
+/** Data satu distribusi yang dibuka lewat tautan bukti milik penerima (tanpa nama penerima). */
+export type BuktiData = {
+  distribution: Distribution;
+  walletPenerima: string;
+  admins: string[];
 };
 
 export type Session = { wallet: string; role: Role; recipientId: string | null } | null;
@@ -47,6 +67,7 @@ export type AppData = {
   programs: ProgramInfo[];
   recipients: Recipient[];
   distributions: Distribution[];
+  ringkasan: Ringkasan;
 };
 
 export type RecipientDraft = {

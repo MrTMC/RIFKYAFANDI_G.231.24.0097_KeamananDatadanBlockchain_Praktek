@@ -102,3 +102,64 @@ describe("verifikasi on-chain", () => {
     expect((await verifyDistribution(d, PENERIMA, ADMINS)).verdict).toBe("error");
   });
 });
+
+describe("verifikasi on-chain saja (baris anonim untuk tamu dan penerima lain)", () => {
+  /** Baris seperti yang dikirim server ke tamu: tanpa ID penerima asli, salt, dan hash. */
+  const anon = (d: Distribution): Distribution => {
+    const { salt: _s, hash: _h, createdBy: _c, ...umum } = d;
+    return { ...umum, recipientId: "anonim", anonim: true };
+  };
+
+  it("jalur penuh berlabel scope penuh, jalur anonim berlabel onchain", async () => {
+    const d = await makeDist();
+    dist(d);
+    expect((await verifyDistribution(d, PENERIMA, ADMINS)).scope).toBe("penuh");
+    expect((await verifyDistribution(anon(d), null, ADMINS)).scope).toBe("onchain");
+  });
+
+  it("bukti sah dan terkonfirmasi → Cocok, tanpa pernah butuh salt, hash, atau wallet penerima", async () => {
+    const d = await makeDist({ status: "DIKONFIRMASI_SESUAI", confSignature: "sigConf" });
+    dist(d);
+    conf(d, "SESUAI");
+    const r = await verifyDistribution(anon(d), null, ADMINS);
+    expect(r.verdict).toBe("cocok");
+    expect(r.checks.map((c) => c.label)).toEqual([
+      "Format memo",
+      "Signer admin sah",
+      "Konfirmasi tercatat",
+      "Hash cocok dengan data tersimpan",
+    ]);
+    // pemeriksaan yang butuh data tersembunyi dinyatakan TIDAK BERLAKU, bukan diklaim lolos
+    expect(r.checks.at(-1)?.state).toBe("skip");
+    expect(r.summary).toMatch(/hanya bisa dicek admin, pemilik, atau pemegang tautan bukti/);
+  });
+
+  it("tetap menangkap memo palsu dan signer bukan admin tanpa data pribadi", async () => {
+    const d = await makeDist();
+    dist(d, PENYUSUP);
+    const r = await verifyDistribution(anon(d), null, ADMINS);
+    expect(r.verdict).toBe("tidak_cocok");
+    expect(r.checks.find((c) => c.label === "Signer admin sah")?.state).toBe("fail");
+  });
+
+  it("konfirmasi dengan hash berbeda dari hash pencatatan → Tidak cocok", async () => {
+    const d = await makeDist({ status: "DIKONFIRMASI_SESUAI", confSignature: "sigConf" });
+    dist(d);
+    chain.set("sigConf", {
+      memo: `AIDTRACE|v1|CONF|${d.recordId}|${"0".repeat(64)}|SESUAI`,
+      signer: PENERIMA,
+      blockTime: 2,
+    });
+    const r = await verifyDistribution(anon(d), null, ADMINS);
+    expect(r.verdict).toBe("tidak_cocok");
+    expect(r.checks.find((c) => c.label === "Konfirmasi tercatat")?.state).toBe("fail");
+  });
+
+  it("status di database berbeda dari status konfirmasi on-chain → Tidak cocok", async () => {
+    const d = await makeDist({ status: "DIKONFIRMASI_SESUAI", confSignature: "sigConf" });
+    dist(d);
+    conf(d, "TIDAK_SESUAI");
+    const r = await verifyDistribution(anon(d), null, ADMINS);
+    expect(r.verdict).toBe("tidak_cocok");
+  });
+});

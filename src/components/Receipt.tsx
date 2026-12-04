@@ -40,9 +40,9 @@ export function Receipt({ d, jenjang }: { d: Distribution | null; jenjang?: stri
         </header>
 
         <dl className="mt-5 border-t border-dashed border-foreground/30">
-          <Row k="Penerima">{d?.recipientId ?? "REC-····"}</Row>
+          <Row k="Penerima">{d?.anonim ? "Anonim" : (d?.recipientId ?? "REC-····")}</Row>
           <Row k="Program">{d?.program ?? "—"}</Row>
-          <Row k="Jenjang">{jenjang ?? "—"}</Row>
+          <Row k="Jenjang">{d?.jenjang ?? jenjang ?? "—"}</Row>
           <Row k="Tanggal">{d?.date ?? "—"}</Row>
           <Row k="Periode">{d?.period ?? "—"}</Row>
         </dl>
@@ -65,7 +65,7 @@ export function Receipt({ d, jenjang }: { d: Distribution | null; jenjang?: stri
         </div>
 
         <dl className="mt-5 border-t border-dashed border-foreground/30">
-          <Row k="Hash">{d ? short(d.hash) : "—"}</Row>
+          <Row k="Hash">{d?.hash ? short(d.hash) : d ? "dikunci di devnet" : "—"}</Row>
           <Row k="Transaksi">
             {d?.distSignature ? (
               <a
@@ -82,7 +82,7 @@ export function Receipt({ d, jenjang }: { d: Distribution | null; jenjang?: stri
           </Row>
         </dl>
         <p className="label-mono pt-4 text-center text-muted-foreground">
-          Nama penerima tidak dicetak
+          {d?.anonim ? "Identitas penerima tidak ditampilkan" : "Nama penerima tidak dicetak"}
         </p>
       </article>
     </div>

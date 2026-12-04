@@ -1,4 +1,4 @@
-// Verifikasi on-chain untuk halaman Audit Publik (mitigasi T5 dan T11).
+// Verifikasi on-chain untuk halaman Audit dan Bukti (mitigasi T5 dan T11).
 // Berjalan di BROWSER pengguna, langsung ke Solana devnet — auditor tidak perlu
 // mempercayai server AidTrace.
 //
@@ -17,7 +17,17 @@ import { getRecordOnChain } from "@/services/blockchainService";
 export type CheckState = "ok" | "fail" | "skip";
 export type Check = { label: string; state: CheckState; detail: string };
 export type Verdict = "cocok" | "tidak_cocok" | "error";
-export type VerifyResult = { verdict: Verdict; summary: string; checks: Check[] };
+/**
+ * `penuh`  = 4 pemeriksaan termasuk "hash cocok dengan data" (admin, pemilik, pemegang tautan bukti).
+ * `onchain` = hanya yang bisa dibuktikan dari blockchain, tanpa data pribadi (tamu, penerima lain).
+ */
+export type VerifyScope = "penuh" | "onchain";
+export type VerifyResult = {
+  verdict: Verdict;
+  summary: string;
+  checks: Check[];
+  scope: VerifyScope;
+};
 
 const CONF_STATUS: Record<ConfStatus, Status> = {
   SESUAI: "DIKONFIRMASI_SESUAI",
@@ -26,15 +36,23 @@ const CONF_STATUS: Record<ConfStatus, Status> = {
 const short = (a: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");
 type OnChain = Awaited<ReturnType<typeof getRecordOnChain>>;
 
-export async function verifyDistribution(
-  d: Distribution,
+async function verifikasiPenuh(
+  d: Distribution & { salt: string },
   recipientWallet: string | null,
   admins: string[],
-): Promise<VerifyResult> {
+): Promise<Omit<VerifyResult, "scope">> {
   if (!d.distSignature) {
     return { verdict: "error", summary: "Distribusi ini belum dikirim ke devnet.", checks: [] };
   }
-  const current = await computeHash(d);
+  const current = await computeHash({
+    amount: d.amount,
+    date: d.date,
+    period: d.period,
+    program: d.program,
+    recipientId: d.recipientId,
+    recordId: d.recordId,
+    salt: d.salt,
+  });
 
   let dist: OnChain;
   try {
@@ -165,6 +183,126 @@ export async function verifyDistribution(
       };
 }
 
+/**
+ * Pemeriksaan tanpa data pribadi: hanya memakai apa yang bisa dibaca siapa pun dari blockchain.
+ * Tidak bisa menyatakan "hash cocok dengan data tersimpan" karena itu butuh salt dan ID penerima.
+ */
+async function verifikasiOnChain(d: Distribution, admins: string[]): Promise<VerifyResult> {
+  const scope: VerifyScope = "onchain";
+  if (!d.distSignature)
+    return {
+      verdict: "error",
+      scope,
+      summary: "Distribusi ini belum dikirim ke devnet.",
+      checks: [],
+    };
+  let dist: OnChain;
+  try {
+    dist = await getRecordOnChain(d.distSignature);
+  } catch (e) {
+    return {
+      verdict: "error",
+      scope,
+      summary: e instanceof Error ? e.message : "RPC devnet tidak merespons.",
+      checks: [],
+    };
+  }
+  const checks: Check[] = [];
+  const m = dist ? DIST_MEMO_RE.exec(dist.memo) : null;
+  const memoOk = !!dist && !!m && m[1] === d.recordId;
+  checks.push({
+    label: "Format memo",
+    state: memoOk ? "ok" : "fail",
+    detail: !dist
+      ? "Transaksi DIST tidak ditemukan di devnet."
+      : !m
+        ? "Memo bukan format AIDTRACE DIST."
+        : m[1] !== d.recordId
+          ? `Memo milik ${m[1]}, bukan ${d.recordId}.`
+          : `AIDTRACE|v1|DIST|${d.recordId}|…`,
+  });
+  checks.push(
+    !dist
+      ? { label: "Signer admin sah", state: "fail", detail: "Tidak ada transaksi untuk diperiksa." }
+      : admins.includes(dist.signer)
+        ? {
+            label: "Signer admin sah",
+            state: "ok",
+            detail: `Ditandatangani admin ${short(dist.signer)}.`,
+          }
+        : {
+            label: "Signer admin sah",
+            state: "fail",
+            detail: `Ditandatangani ${short(dist.signer)} yang bukan wallet admin terdaftar.`,
+          },
+  );
+  if (!d.confSignature) {
+    checks.push({
+      label: "Konfirmasi tercatat",
+      state: "skip",
+      detail: "Belum dikonfirmasi penerima.",
+    });
+  } else {
+    let conf: OnChain = null;
+    try {
+      conf = await getRecordOnChain(d.confSignature);
+    } catch (e) {
+      return {
+        verdict: "error",
+        scope,
+        summary: e instanceof Error ? e.message : "RPC devnet tidak merespons.",
+        checks,
+      };
+    }
+    const c = conf ? CONF_MEMO_RE.exec(conf.memo) : null;
+    let fail: string | null = null;
+    if (!conf) fail = "Transaksi konfirmasi tidak ditemukan di devnet.";
+    else if (!c) fail = "Memo konfirmasi bukan format AIDTRACE CONF.";
+    else if (c[1] !== d.recordId) fail = `Konfirmasi milik ${c[1]}, bukan ${d.recordId}.`;
+    else if (!m || c[2] !== m[2]) fail = "Hash di konfirmasi berbeda dari hash saat pencatatan.";
+    else if (CONF_STATUS[c[3] as ConfStatus] !== d.status)
+      fail = `Status on-chain ${c[3]} berbeda dari status tercatat.`;
+    checks.push(
+      fail
+        ? { label: "Konfirmasi tercatat", state: "fail", detail: fail }
+        : {
+            label: "Konfirmasi tercatat",
+            state: "ok",
+            detail: `${c![3]}, hash sama dengan hash pencatatan.`,
+          },
+    );
+  }
+  checks.push({
+    label: "Hash cocok dengan data tersimpan",
+    state: "skip",
+    detail:
+      "Hanya bisa dicek admin, pemilik, atau pemegang tautan bukti dari penerima (butuh data yang tidak ditampilkan ke publik).",
+  });
+  const failed = checks.filter((x) => x.state === "fail");
+  return failed.length
+    ? { verdict: "tidak_cocok", scope, summary: failed.map((x) => x.detail).join(" "), checks }
+    : {
+        verdict: "cocok",
+        scope,
+        summary:
+          "Bukti di blockchain konsisten. Kecocokan dengan data tersimpan hanya bisa dicek admin, pemilik, atau pemegang tautan bukti.",
+        checks,
+      };
+}
+
+/** Pilih jalur: penuh bila data lengkap (admin, pemilik, tautan bukti), selain itu on-chain saja. */
+export async function verifyDistribution(
+  d: Distribution,
+  recipientWallet: string | null,
+  admins: string[],
+): Promise<VerifyResult> {
+  if (d.anonim || !d.salt) return verifikasiOnChain(d, admins);
+  return {
+    ...(await verifikasiPenuh({ ...d, salt: d.salt }, recipientWallet, admins)),
+    scope: "penuh",
+  };
+}
+
 // ---- Penyimpanan hasil verifikasi (dibagi antara tombol per baris & "Verifikasi semua") ----
 
 type Entry = { fp: string; busy: boolean; result: VerifyResult | null };
@@ -184,8 +322,9 @@ export const fingerprint = (d: Distribution, wallet: string | null) =>
     d.period,
     d.program,
     d.recipientId,
-    d.salt,
-    d.hash,
+    d.salt ?? "",
+    d.hash ?? "",
+    d.anonim ? "anonim" : "penuh",
     d.distSignature ?? "",
     d.confSignature ?? "",
     d.status,
@@ -218,6 +357,7 @@ export async function runVerify(
   } catch (e) {
     result = {
       verdict: "error",
+      scope: d.anonim ? "onchain" : "penuh",
       summary: e instanceof Error ? e.message : "Verifikasi gagal.",
       checks: [],
     };

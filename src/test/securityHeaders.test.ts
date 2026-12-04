@@ -21,4 +21,17 @@ describe("withSecurityHeaders", () => {
     expect(SECURITY_HEADERS["x-frame-options"]).toBe("DENY");
     expect(SECURITY_HEADERS["x-content-type-options"]).toBe("nosniff");
   });
+
+  it("jawaban server function tidak boleh disimpan cache bersama; halaman biasa tidak diubah", () => {
+    const fn = withSecurityHeaders(
+      new Response("{}"),
+      new Request("https://contoh.test/_serverFn/abc123", { method: "POST" }),
+    );
+    expect(fn.headers.get("cache-control")).toBe("private, no-store");
+    const halaman = withSecurityHeaders(
+      new Response("x"),
+      new Request("https://contoh.test/audit"),
+    );
+    expect(halaman.headers.get("cache-control")).toBeNull();
+  });
 });

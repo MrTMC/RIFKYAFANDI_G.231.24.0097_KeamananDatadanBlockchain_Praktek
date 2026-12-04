@@ -27,7 +27,8 @@ Halaman Audit   ─────────────────────�
 | Data | Disimpan di | Siapa yang bisa melihat |
 | --- | --- | --- |
 | Nama penerima | Database (server) | Admin, dan penerima itu sendiri |
-| Wallet, nominal, tanggal, salt, hash, status | Database | Publik (halaman Audit) |
+| ID penerima, wallet, salt, hash, nominal yang dilaporkan diterima | Database | **Admin dan pemilik distribusi saja** |
+| Program, jenjang, nominal resmi, tanggal, periode, status, tanda tangan transaksi | Database | Publik (halaman Audit), **tanpa identitas penerima** |
 | `recordId` + hash + status | Solana devnet (memo) | Publik |
 | Sesi login | Cookie httpOnly bertanda tangan | Browser pemilik |
 
@@ -35,6 +36,10 @@ Halaman Audit   ─────────────────────�
 
 - Browser **tidak pernah** memegang kunci database. Semua baca/tulis lewat server; RLS di Supabase
   menolak akses langsung dari API publik.
+- **Data disaring per peran di server**, bukan di tampilan: tamu dan penerima lain hanya menerima
+  baris anonim (tanpa ID penerima, wallet, salt, hash, nominal yang dilaporkan diterima). Penerima A
+  tidak bisa melihat atau memverifikasi penuh distribusi penerima B, termasuk lewat DevTools.
+  Respons server function juga bertanda `Cache-Control: private, no-store`.
 - Peran (admin/penerima) ditentukan **server dari database**, setelah pengguna membuktikan
   kepemilikan wallet dengan menandatangani pesan login (domain + waktu + nonce sekali pakai).
 - Distribusi & konfirmasi **baru tersimpan** setelah server membaca transaksinya di devnet dan
@@ -117,10 +122,17 @@ dipakai seperti di laptop. Alamat `localhost` tidak bisa dibuka dari HP.
 | 3 | Admin | **Penerima → Tambah** → isi nama, jenjang, program, dan alamat wallet penerima |
 | 4 | Admin | **Catat** → isi distribusi → *Simpan & catat ke devnet* → setujui transaksi di Phantom |
 | 5 | Penerima | Masuk dengan akunnya → **Bantuan Saya** → *Sesuai* / *Tidak sesuai* → setujui di Phantom |
-| 6 | Siapa pun | **Audit** (tanpa login) → *Verifikasi semua* → klik badge untuk rincian 4 pemeriksaan |
+| 6 | Siapa pun | **Audit** (tanpa login) → angka transparansi dan *Cek on-chain* tiap distribusi (format memo, penanda tangan admin, konfirmasi di chain), identitas penerima tidak tampil |
+| 7 | Penerima | **Bantuan Saya** → *Verifikasi* (4 pemeriksaan penuh, miliknya sendiri) → *Salin tautan bukti* untuk ditunjukkan ke pihak lain |
+| 8 | Pemegang tautan | Buka `/bukti/DIST-xxxx#k=…` (tanpa login) → verifikasi penuh satu distribusi di browser; kode di `#` tidak ikut terkirim ke server atau log |
 
 Uji deteksi perubahan (T5): ubah kolom `amount` sebuah distribusi langsung di Supabase
-(**Table Editor → distributions**), lalu verifikasi ulang di halaman Audit → **Tidak cocok**.
+(**Table Editor → distributions**), lalu verifikasi ulang sebagai **admin** di halaman Audit (atau
+lewat tautan bukti) → **Tidak cocok**. Pemeriksaan on-chain untuk tamu tidak menyentuh data
+tersimpan, jadi perubahan itu hanya terdeteksi oleh pihak yang memegang data lengkap.
+
+Tautan bukti tidak bisa dicabut (kodenya adalah salt yang menjadi bagian hash), jadi penerima
+sebaiknya hanya membagikannya ke pihak yang dipercaya.
 
 Menambah admin lain: tambahkan alamatnya ke `ADMIN_WALLETS`, atau jalankan di SQL Editor:
 `insert into admins (wallet, label) values ('ALAMAT_WALLET', 'Nama admin');`

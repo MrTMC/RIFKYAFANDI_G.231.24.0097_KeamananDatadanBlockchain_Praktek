@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { computeHash } from "@/lib/hash";
 import type { AppData, Distribution } from "@/lib/types";
 import { bataniLaju } from "@/backend/ai/client";
+import { hitungRingkasan } from "@/backend/service";
 import { cariCatatan } from "@/backend/ai/pengetahuan";
 import {
   BATAS_PER_MENIT,
@@ -49,6 +50,7 @@ async function sample(): Promise<{ data: AppData; hash: string; d: Distribution 
       },
     ],
     distributions: [d],
+    ringkasan: hitungRingkasan([d]),
   };
   return { data, hash, d };
 }
@@ -183,6 +185,63 @@ describe("cekBuktiOnchain", () => {
     });
     expect(await cekBuktiOnchain("abc", data, async () => null)).toHaveProperty("error");
   });
+  it("baris anonim (tamu atau penerima lain): hanya on-chain, tanpa hash data dan tanpa wallet penerima", async () => {
+    const { data, hash } = await sample();
+    const anonim = {
+      ...data,
+      recipients: [],
+      distributions: [
+        {
+          recordId: "DIST-0001",
+          recipientId: "anonim",
+          program: "PIP",
+          amount: 450000,
+          date: "2026-01-01",
+          period: "2026-S1",
+          distSignature: "sigDist",
+          confSignature: "sigConf",
+          status: "DIKONFIRMASI_SESUAI" as const,
+          anonim: true,
+        },
+      ],
+    };
+    const chain = (sig: string) =>
+      Promise.resolve(
+        sig === "sigDist"
+          ? {
+              memo: `AIDTRACE|v1|DIST|DIST-0001|${hash}`,
+              feePayer: ADMIN,
+              signers: [ADMIN],
+              failed: false,
+              blockTime: 1,
+            }
+          : {
+              memo: `AIDTRACE|v1|CONF|DIST-0001|${hash}|SESUAI`,
+              feePayer: REC_W,
+              signers: [REC_W],
+              failed: false,
+              blockTime: 2,
+            },
+      );
+    const r = (await cekBuktiOnchain("DIST-0001", anonim, chain)) as {
+      cakupan: string;
+      semua_lolos: boolean;
+      pemeriksaan: { nama: string }[];
+    };
+    expect(r.cakupan).toMatch(/on-chain saja/);
+    expect(r.semua_lolos).toBe(true);
+    expect(r.pemeriksaan.map((x) => x.nama)).toEqual([
+      "Format memo",
+      "Signer admin sah",
+      "Konfirmasi tercatat",
+    ]);
+    // data lengkap (admin atau pemilik) tetap memakai pemeriksaan penuh
+    const penuh = (await cekBuktiOnchain("DIST-0001", data, chain)) as {
+      pemeriksaan: { nama: string }[];
+    };
+    expect(penuh.pemeriksaan.map((x) => x.nama)).toContain("Hash cocok");
+  });
+
   it("admin bisa melihat distribusi yang masih menunggu transaksi, publik tidak", async () => {
     const adminData = await sampleAdmin();
     const { data: publikData } = await sample();

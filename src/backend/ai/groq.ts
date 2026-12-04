@@ -130,10 +130,23 @@ export async function cekBuktiOnchain(
   if (!d.distSignature)
     return { ditemukan: true, record_id: recordId, status: d.status, tercatat_di_chain: false };
 
+  // Pemeriksaan penuh hanya untuk admin dan pemilik (data lengkap). Selain itu on-chain saja:
+  // salt dan ID penerima tidak dikirim server ke peran lain, jadi hash data tidak bisa dihitung.
+  const penuh = !d.anonim && !!d.salt;
   const dist = await readChain(d.distSignature);
   const cek: Pemeriksaan[] = [];
   const m = dist ? DIST_MEMO_RE.exec(dist.memo) : null;
-  const hashSekarang = await computeHash(d);
+  const hashSekarang = penuh
+    ? await computeHash({
+        amount: d.amount,
+        date: d.date,
+        period: d.period,
+        program: d.program,
+        recipientId: d.recipientId,
+        recordId: d.recordId,
+        salt: d.salt!,
+      })
+    : null;
 
   cek.push({
     nama: "Format memo",
@@ -148,15 +161,17 @@ export async function cekBuktiOnchain(
             ? `Memo milik ${m[1]}.`
             : "Memo DIST valid.",
   });
-  cek.push({
-    nama: "Hash cocok",
-    lolos: !!m && m[2] === hashSekarang,
-    detail: !m
-      ? "Tidak ada hash on-chain."
-      : m[2] === hashSekarang
-        ? "Hash on-chain sama dengan hash data saat ini."
-        : "Hash on-chain berbeda dengan data saat ini (data diubah).",
-  });
+  if (penuh) {
+    cek.push({
+      nama: "Hash cocok",
+      lolos: !!m && m[2] === hashSekarang,
+      detail: !m
+        ? "Tidak ada hash on-chain."
+        : m[2] === hashSekarang
+          ? "Hash on-chain sama dengan hash data saat ini."
+          : "Hash on-chain berbeda dengan data saat ini (data diubah).",
+    });
+  }
   const signerSah =
     !!dist && data.admins.includes(dist.feePayer) && dist.signers.includes(dist.feePayer);
   cek.push({
@@ -170,22 +185,33 @@ export async function cekBuktiOnchain(
   if (d.confSignature) {
     const conf = await readChain(d.confSignature);
     const c = conf ? CONF_MEMO_RE.exec(conf.memo) : null;
-    const wallet = data.recipients.find((r) => r.recipientId === d.recipientId)?.walletAddress;
-    const sah =
-      !!conf &&
-      !conf.failed &&
-      !!c &&
-      c[1] === recordId &&
-      c[2] === hashSekarang &&
-      !!wallet &&
-      conf.signers.includes(wallet);
-    cek.push({
-      nama: "Konfirmasi penerima sah",
-      lolos: sah,
-      detail: sah
-        ? `Konfirmasi ${c![3]} ditandatangani wallet penerima ${pendek(wallet!)}.`
-        : "Konfirmasi tidak valid atau bukan dari wallet penerima.",
-    });
+    if (penuh) {
+      const wallet = data.recipients.find((r) => r.recipientId === d.recipientId)?.walletAddress;
+      const sah =
+        !!conf &&
+        !conf.failed &&
+        !!c &&
+        c[1] === recordId &&
+        c[2] === hashSekarang &&
+        !!wallet &&
+        conf.signers.includes(wallet);
+      cek.push({
+        nama: "Konfirmasi penerima sah",
+        lolos: sah,
+        detail: sah
+          ? `Konfirmasi ${c![3]} ditandatangani wallet penerima ${pendek(wallet!)}.`
+          : "Konfirmasi tidak valid atau bukan dari wallet penerima.",
+      });
+    } else {
+      const sah = !!conf && !conf.failed && !!c && c[1] === recordId && !!m && c[2] === m[2];
+      cek.push({
+        nama: "Konfirmasi tercatat",
+        lolos: sah,
+        detail: sah
+          ? `Konfirmasi ${c![3]} tercatat, hash sama dengan hash pencatatan.`
+          : "Konfirmasi tidak valid atau hash-nya berbeda dari hash pencatatan.",
+      });
+    }
   }
 
   return {
@@ -194,6 +220,9 @@ export async function cekBuktiOnchain(
     status: d.status,
     program: d.program,
     tercatat_di_chain: true,
+    cakupan: penuh
+      ? "penuh (admin atau pemilik)"
+      : "on-chain saja; kecocokan dengan data tersimpan hanya bisa dicek admin, pemilik, atau pemegang tautan bukti",
     waktu_blok: dist?.blockTime ? new Date(dist.blockTime * 1000).toISOString() : null,
     semua_lolos: cek.every((x) => x.lolos),
     pemeriksaan: cek,

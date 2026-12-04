@@ -57,14 +57,12 @@ const DI_DB = [
 
 function Landing() {
   const store = useStore();
-  // Beranda = tampilan publik: yang belum tercatat di devnet (hanya terlihat admin) tidak dihitung.
   const ds = (store?.distributions ?? []).filter((d) => d.status !== "MENUNGGU_CHAIN");
   const latest = [...ds].sort((a, b) => b.recordId.localeCompare(a.recordId))[0] ?? null;
-  const jenjang = latest
-    ? store?.recipients.find((r) => r.recipientId === latest.recipientId)?.jenjang
-    : undefined;
-  const total = ds.reduce((s, d) => s + d.amount, 0);
-  const sesuai = ds.filter((d) => d.status === "DIKONFIRMASI_SESUAI").length;
+  const rg = store?.ringkasan;
+  const total = rg?.totalNominal ?? 0;
+  const jumlah = rg?.jumlah ?? 0;
+  const sesuai = rg?.perStatus.DIKONFIRMASI_SESUAI ?? 0;
   const ready = !!store;
 
   return (
@@ -95,7 +93,7 @@ function Landing() {
           </div>
         </div>
         <div className="lg:pt-6">
-          <Receipt d={latest} {...(jenjang ? { jenjang } : {})} />
+          <Receipt d={latest} />
           <p className="label-mono mt-4 text-muted-foreground">
             {ready && latest
               ? "Distribusi terbaru dari data publik"
@@ -109,8 +107,8 @@ function Landing() {
       <section aria-label="Angka saat ini" className="grid gap-8 sm:grid-cols-3">
         {[
           ["Total disalurkan", ready ? rupiah(total) : "—"],
-          ["Distribusi tercatat", ready ? String(ds.length) : "—"],
-          ["Dikonfirmasi sesuai", ready ? `${sesuai} dari ${ds.length}` : "—"],
+          ["Distribusi tercatat", ready ? String(jumlah) : "—"],
+          ["Dikonfirmasi sesuai", ready ? `${sesuai} dari ${jumlah}` : "—"],
         ].map(([k, v]) => (
           <div key={k} className="border-t-2 border-ink pt-3">
             <p className="label-mono text-muted-foreground">{k}</p>

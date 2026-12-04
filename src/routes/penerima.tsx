@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VerifyButton } from "@/components/VerifyButton";
 import { useWallet } from "@/lib/wallet";
 import { rupiah, useStore, useStoreError, type Distribution } from "@/lib/store";
 import { confirmDistribution, finalizeConfirmation, PendingVerificationError } from "@/lib/actions";
@@ -92,6 +94,10 @@ function ConfirmCard({ d }: { d: Distribution }) {
     }
     if (!recipient || recipient.recipientId !== d.recipientId) {
       setError("Ditolak: distribusi ini bukan milik wallet Anda.");
+      return;
+    }
+    if (!d.hash) {
+      setError("Data distribusi belum lengkap. Muat ulang halaman lalu coba lagi.");
       return;
     }
     let actualAmount = d.amount;
@@ -188,6 +194,35 @@ function ConfirmCard({ d }: { d: Distribution }) {
           </div>
         </>
       )}
+      <div className="flex flex-wrap items-center gap-3 border-t border-dashed pt-3">
+        <VerifyButton d={d} size="sm" />
+        {d.salt && <ShareProof recordId={d.recordId} kode={d.salt} />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Tautan bukti: kode di bagian # (tidak ikut terkirim ke server atau tercatat di log) membuka
+ * verifikasi penuh distribusi ini untuk siapa pun yang memegang tautannya, tanpa login.
+ */
+function ShareProof({ recordId, kode }: { recordId: string; kode: string }) {
+  const salin = () => {
+    const url = `${window.location.origin}/bukti/${recordId}#k=${kode}`;
+    void navigator.clipboard
+      ?.writeText(url)
+      .then(() => toast.success("Tautan bukti disalin"))
+      .catch(() => toast.error("Gagal menyalin tautan. Salin manual dari kolom alamat."));
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="outline" onClick={salin}>
+        <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> Salin tautan bukti
+      </Button>
+      <span className="text-xs text-muted-foreground max-w-xs">
+        Untuk menunjukkan bukti ini ke pihak lain. Pemegang tautan bisa melihat nominalnya dan tidak
+        bisa dicabut, jadi bagikan hanya ke yang Anda percaya.
+      </span>
     </div>
   );
 }

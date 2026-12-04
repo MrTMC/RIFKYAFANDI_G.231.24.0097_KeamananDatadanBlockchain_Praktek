@@ -16,6 +16,7 @@ import {
   createProgram,
   finalizeConfirmation,
   finalizeDistribution,
+  getBukti,
   loadData,
   prepareDistribution,
   saveRecipient,
@@ -100,8 +101,10 @@ d("server: login, peran, distribusi, konfirmasi", () => {
     const t = await createSessionToken(ADMIN.pub, Date.now(), secret);
     expect(await readSessionToken(t, Date.now(), secret)).toBe(ADMIN.pub);
     expect(
+      // ubah karakter PERTAMA tanda tangan (6 bit bermakna). Karakter terakhir base64url hanya
+      // membawa 4 bit bermakna, sehingga mengubahnya kadang menghasilkan byte yang sama.
       await readSessionToken(
-        t.replace(/.$/, (c) => (c === "A" ? "B" : "A")),
+        t.replace(/\.(.)/, (_m, c: string) => `.${c === "A" ? "B" : "A"}`),
         Date.now(),
         secret,
       ),
@@ -134,9 +137,10 @@ d("server: login, peran, distribusi, konfirmasi", () => {
   it("publik tidak melihat nama; penerima melihat namanya sendiri; admin melihat semua", async () => {
     const pub = await loadData(sql, null);
     expect(pub.session).toBeNull();
-    expect(pub.recipients[0]!.nama).toBeUndefined();
+    expect(pub.recipients).toEqual([]); // tamu tidak menerima daftar penerima sama sekali
     const me = await loadData(sql, PENERIMA.pub);
     expect(me.session?.role).toBe("penerima");
+    expect(me.recipients).toHaveLength(1);
     expect(me.recipients[0]!.nama).toBe("Budi");
     const adm = await loadData(sql, ADMIN.pub);
     expect(adm.session?.role).toBe("admin");
@@ -265,11 +269,135 @@ d("server: login, peran, distribusi, konfirmasi", () => {
       read,
     );
     const pub = await loadData(sql, null);
+    // tamu: status dan tanda tangan terlihat, tetapi nominal yang dilaporkan diterima TIDAK
     expect(pub.distributions[0]).toMatchObject({
       status: "DIKONFIRMASI_TIDAK_SESUAI",
-      actualAmount: 300000,
       confSignature: sig,
+      anonim: true,
     });
+    expect(pub.distributions[0]).not.toHaveProperty("actualAmount");
+    // pemilik dan admin melihat nominal yang dilaporkan
+    expect((await loadData(sql, PENERIMA.pub)).distributions[0]).toMatchObject({
+      actualAmount: 300000,
+    });
+    expect((await loadData(sql, ADMIN.pub)).distributions[0]).toMatchObject({
+      actualAmount: 300000,
+    });
+  });
+
+  it("penerima A tidak menerima, melihat, atau memakai data penerima B", async () => {
+    // Penerima B + satu distribusi miliknya yang tercatat di chain
+    const B = kp();
+    const idB = await saveRecipient(sql, ADMIN.pub, {
+      nama: "Sari Rahasia",
+      jenjang: "SMP",
+      program: "PIP",
+      walletAddress: B.pub,
+      aktif: true,
+    });
+    const { recordId, hash } = await prepareDistribution(sql, ADMIN.pub, {
+      recipientId: idB,
+      program: "PIP",
+      amount: 777000,
+      date: "2026-11-01",
+      period: "Periode B",
+    });
+    await finalizeDistribution(
+      sql,
+      ADMIN.pub,
+      { recordId, signature: putTx(distMemo(recordId, hash), ADMIN.pub) },
+      read,
+    );
+    const salt = (
+      await sql<{ salt: string }[]>`select salt from distributions where record_id = ${recordId}`
+    )[0]!.salt;
+
+    // 1. A mencoba mengonfirmasi distribusi B dengan tanda tangan A sendiri: ditolak server
+    const sigA = putTx(confMemo(recordId, hash, "SESUAI"), PENERIMA.pub);
+    await expect(
+      finalizeConfirmation(
+        sql,
+        PENERIMA.pub,
+        { recordId, status: "SESUAI", actualAmount: 0, signature: sigA },
+        read,
+      ),
+    ).rejects.toThrow(/bukan milik wallet Anda/);
+
+    // 2. B melapor "tidak sesuai" dengan nominal yang dirahasiakan dari pihak lain
+    const sigB = putTx(confMemo(recordId, hash, "TIDAK_SESUAI"), B.pub);
+    await finalizeConfirmation(
+      sql,
+      B.pub,
+      { recordId, status: "TIDAK_SESUAI", actualAmount: 111111, signature: sigB },
+      read,
+    );
+
+    // 3. Data yang SAMPAI KE BROWSER penerima A dan tamu tidak memuat apa pun milik B
+    const bocor = [idB, B.pub, salt, hash, "111111", "Sari Rahasia"];
+    for (const [nama, dataA] of [
+      ["penerima A", await loadData(sql, PENERIMA.pub)],
+      ["tamu", await loadData(sql, null)],
+    ] as const) {
+      const json = JSON.stringify(dataA);
+      for (const rahasia of bocor)
+        expect(json, `${nama} tidak boleh memuat ${rahasia}`).not.toContain(rahasia);
+      const barisB = dataA.distributions.find((d) => d.recordId === recordId)!;
+      expect(barisB).toMatchObject({ anonim: true, recipientId: "anonim", amount: 777000 });
+      for (const f of ["salt", "hash", "createdBy", "actualAmount"] as const)
+        expect(barisB).not.toHaveProperty(f);
+    }
+    // A hanya mendapat catatan penerimanya sendiri, dan baris A sendiri tetap lengkap
+    const dataA = await loadData(sql, PENERIMA.pub);
+    expect(dataA.recipients.map((r) => r.recipientId)).toEqual(["REC-0001"]);
+    expect(dataA.distributions.find((d) => d.recipientId === "REC-0001")).toHaveProperty("salt");
+
+    // 4. Admin tetap melihat semuanya lengkap
+    const adm = await loadData(sql, ADMIN.pub);
+    expect(adm.distributions.find((d) => d.recordId === recordId)).toMatchObject({
+      recipientId: idB,
+      salt,
+      actualAmount: 111111,
+    });
+
+    // 5. Angka transparansi sama untuk semua peran (dihitung server)
+    const [rA, rT, rAdm] = [dataA.ringkasan, (await loadData(sql, null)).ringkasan, adm.ringkasan];
+    expect(rA).toEqual(rT);
+    expect(rA).toEqual(rAdm);
+    expect(rA.perStatus.DIKONFIRMASI_TIDAK_SESUAI).toBe(2);
+
+    // 6. Tautan bukti: hanya dengan kode (salt) yang benar; galat sama untuk id salah dan kode salah
+    const bukti = await getBukti(sql, recordId, salt);
+    expect(bukti.walletPenerima).toBe(B.pub);
+    expect(bukti.distribution).toMatchObject({
+      recipientId: idB,
+      salt,
+      hash,
+      actualAmount: 111111,
+    });
+    expect(bukti.distribution).not.toHaveProperty("createdBy");
+    expect(JSON.stringify(bukti)).not.toContain("Sari Rahasia");
+    const salah = await getBukti(sql, recordId, "0".repeat(32)).catch((e: Error) => e.message);
+    const takAda = await getBukti(sql, "DIST-9999", "0".repeat(32)).catch((e: Error) => e.message);
+    expect(salah).toMatch(/tidak valid atau sudah tidak berlaku/);
+    expect(takAda).toBe(salah);
+    await expect(getBukti(sql, recordId, "bukan-kode")).rejects.toThrow(/tidak valid/);
+    await expect(getBukti(sql, "'; DROP TABLE x;--", salt)).rejects.toThrow(/tidak valid/);
+
+    // 7. Distribusi yang belum tercatat tidak bisa dibuka lewat tautan, walau kode benar
+    const pend = await prepareDistribution(sql, ADMIN.pub, {
+      recipientId: idB,
+      program: "PIP",
+      amount: 5000,
+      date: "2026-11-02",
+      period: "Periode pending",
+    });
+    const saltPend = (
+      await sql<
+        { salt: string }[]
+      >`select salt from distributions where record_id = ${pend.recordId}`
+    )[0]!.salt;
+    await expect(getBukti(sql, pend.recordId, saltPend)).rejects.toThrow(/tidak valid/);
+    await cancelDistribution(sql, ADMIN.pub, pend.recordId);
   });
 
   it("batal hanya untuk distribusi yang belum tercatat; jejak audit tersimpan", async () => {

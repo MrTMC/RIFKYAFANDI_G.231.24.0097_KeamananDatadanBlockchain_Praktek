@@ -13,9 +13,15 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 
-/** Salinan respons dengan header keamanan; header yang sudah diatur aplikasi tidak ditimpa. */
-export function withSecurityHeaders(res: Response): Response {
+/**
+ * Salinan respons dengan header keamanan; header yang sudah diatur aplikasi tidak ditimpa.
+ * Jawaban server function (/_serverFn/) bergantung pada siapa yang bertanya (cookie sesi), jadi
+ * tidak boleh disimpan cache bersama (proxy atau CDN) lalu disajikan ke orang lain.
+ */
+export function withSecurityHeaders(res: Response, request?: Request): Response {
   const headers = new Headers(res.headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!headers.has(k)) headers.set(k, v);
+  if (request && new URL(request.url).pathname.startsWith("/_serverFn/"))
+    headers.set("cache-control", "private, no-store");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }

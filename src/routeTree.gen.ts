@@ -17,6 +17,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCatatRouteImport } from './routes/admin.catat'
 import { Route as AdminPenerimaRouteImport } from './routes/admin.penerima'
 import { Route as AdminProgramRouteImport } from './routes/admin.program'
+import { Route as BuktiIdRouteImport } from './routes/bukti.$id'
 import { Route as DistribusiIdRouteImport } from './routes/distribusi.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const AdminProgramRoute = AdminProgramRouteImport.update({
   path: '/admin/program',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BuktiIdRoute = BuktiIdRouteImport.update({
+  id: '/bukti/$id',
+  path: '/bukti/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DistribusiIdRoute = DistribusiIdRouteImport.update({
   id: '/distribusi/$id',
   path: '/distribusi/$id',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/admin/catat': typeof AdminCatatRoute
   '/admin/penerima': typeof AdminPenerimaRoute
   '/admin/program': typeof AdminProgramRoute
+  '/bukti/$id': typeof BuktiIdRoute
   '/distribusi/$id': typeof DistribusiIdRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/admin/catat': typeof AdminCatatRoute
   '/admin/penerima': typeof AdminPenerimaRoute
   '/admin/program': typeof AdminProgramRoute
+  '/bukti/$id': typeof BuktiIdRoute
   '/distribusi/$id': typeof DistribusiIdRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/admin/catat': typeof AdminCatatRoute
   '/admin/penerima': typeof AdminPenerimaRoute
   '/admin/program': typeof AdminProgramRoute
+  '/bukti/$id': typeof BuktiIdRoute
   '/distribusi/$id': typeof DistribusiIdRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/admin/catat'
     | '/admin/penerima'
     | '/admin/program'
+    | '/bukti/$id'
     | '/distribusi/$id'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/admin/catat'
     | '/admin/penerima'
     | '/admin/program'
+    | '/bukti/$id'
     | '/distribusi/$id'
     | '/admin'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/admin/catat'
     | '/admin/penerima'
     | '/admin/program'
+    | '/bukti/$id'
     | '/distribusi/$id'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   AdminCatatRoute: typeof AdminCatatRoute
   AdminPenerimaRoute: typeof AdminPenerimaRoute
   AdminProgramRoute: typeof AdminProgramRoute
+  BuktiIdRoute: typeof BuktiIdRoute
   DistribusiIdRoute: typeof DistribusiIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProgramRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bukti/$id': {
+      id: '/bukti/$id'
+      path: '/bukti/$id'
+      fullPath: '/bukti/$id'
+      preLoaderRoute: typeof BuktiIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/distribusi/$id': {
       id: '/distribusi/$id'
       path: '/distribusi/$id'
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminCatatRoute: AdminCatatRoute,
   AdminPenerimaRoute: AdminPenerimaRoute,
   AdminProgramRoute: AdminProgramRoute,
+  BuktiIdRoute: BuktiIdRoute,
   DistribusiIdRoute: DistribusiIdRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

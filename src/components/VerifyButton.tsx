@@ -43,27 +43,32 @@ export function VerifyButton({ d, size }: { d: Distribution; size?: "sm" }) {
   if (!entry?.result)
     return (
       <Button size={size} variant="outline" onClick={run}>
-        Verifikasi
+        {d.anonim ? "Cek on-chain" : "Verifikasi"}
       </Button>
     );
 
   const r = entry.result;
   const v = VERDICT[r.verdict];
+  // Pemeriksaan on-chain saja tidak menyentuh data tersimpan, jadi labelnya jangan menjanjikan lebih.
+  const label = r.scope === "onchain" && r.verdict === "cocok" ? "Bukti on-chain sah" : v.label;
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
           className={`label-mono inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 whitespace-nowrap ${v.cls}`}
-          aria-label={`${v.label} — lihat rincian verifikasi ${d.recordId}`}
+          aria-label={`${label}: lihat rincian verifikasi ${d.recordId}`}
         >
           <v.Icon className="h-3.5 w-3.5" />
-          {v.label}
+          {label}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 space-y-3" align="end">
         <div>
           <div className="font-semibold text-sm">Verifikasi {d.recordId}</div>
+          <p className="label-mono mt-1 text-muted-foreground">
+            {r.scope === "penuh" ? "Pemeriksaan penuh" : "Pemeriksaan on-chain saja"}
+          </p>
           <p className="text-xs text-muted-foreground mt-0.5">{r.summary}</p>
         </div>
         {r.checks.length > 0 && (

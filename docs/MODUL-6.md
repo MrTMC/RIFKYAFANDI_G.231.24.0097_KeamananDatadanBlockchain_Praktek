@@ -12,9 +12,9 @@ Dokumen ini berisi semua output Modul 6: audit, diagram alur, klasifikasi data, 
 | --- | --- |
 | Masalah apa yang diselesaikan? | Penyaluran bantuan pendidikan (PIP, KIP Kuliah, beasiswa daerah) sulit dibuktikan sampai ke penerima, dan catatan di database bisa diubah diam-diam tanpa jejak. |
 | Siapa target penggunanya? | Admin program (mencatat), penerima bantuan (mengonfirmasi), dan publik atau auditor (memeriksa tanpa login). |
-| Apa solusi yang dibangun? | Setiap distribusi di-hash lalu hash-nya dicatat di Solana devnet. Penerima mengonfirmasi dari wallet-nya sendiri. Halaman Audit memverifikasi langsung ke devnet. Asisten AI "Si Bukti" menjelaskan status dan mengecek bukti. |
+| Apa solusi yang dibangun? | Setiap distribusi di-hash lalu hash-nya dicatat di Solana devnet. Penerima mengonfirmasi dari wallet-nya sendiri. Halaman Audit memeriksa bukti langsung ke devnet. Data disaring per peran di server. Asisten AI "Si Bukti" menjelaskan status dan mengecek bukti. |
 | Bagian mana yang memakai blockchain? | Dua jenis transaksi Memo di devnet: `AIDTRACE\|v1\|DIST\|<id>\|<hash>` (pencatatan, ditandatangani wallet admin) dan `AIDTRACE\|v1\|CONF\|<id>\|<hash>\|<status>` (konfirmasi, ditandatangani wallet penerima). |
-| Apakah data sudah aman? | Sebagian besar ya (lihat bagian 3 sampai 6). Audit menemukan tiga celah dan semuanya sudah diperbaiki (bagian 7). Yang masih terbuka dicatat jujur di checklist. |
+| Apakah data sudah aman? | Sebagian besar ya (lihat bagian 3 sampai 6). Audit menemukan empat celah (termasuk kebocoran data antar penerima) dan semuanya sudah diperbaiki (bagian 7). Yang masih terbuka dicatat jujur di checklist. |
 | Bagaimana alur sistemnya? | Lihat diagram bagian 2. |
 
 ## 2. Diagram alur sistem
@@ -57,9 +57,11 @@ flowchart TD
 | Nama penerima | Off-chain (Supabase, kolom `nama`) | Data pribadi dan bisa berubah. Hanya admin dan penerima itu sendiri yang melihat. |
 | NIM, nomor identitas, telepon | Tidak dikumpulkan | Tidak dibutuhkan oleh alur. Tidak ada yang disimpan. |
 | Foto profil dan dokumen penerima | Tidak ada | Aplikasi tidak menerima unggahan file. |
-| Public key wallet | Off-chain (tabel `recipients`, `admins`) dan on-chain (penanda tangan transaksi) | Identitas publik. |
+| Public key wallet | Off-chain (tabel `recipients`, `admins`) dan on-chain (penanda tangan transaksi) | Wallet admin publik. Wallet penerima hanya dikirim ke admin dan pemiliknya (di chain tetap terlihat sebagai penanda tangan). |
 | Hash distribusi | On-chain (memo) dan salinan di database | Bukti integritas. |
-| Nominal, tanggal, periode, program, salt | Off-chain. Menjadi masukan hash, tidak ditulis ke chain | Data operasional. Nominal tampil di halaman Audit publik (keputusan desain, tanpa nama). |
+| ID penerima, salt, hash tersimpan | Off-chain. Menjadi masukan hash | **Hanya admin dan pemilik distribusi.** Tamu dan penerima lain menerima baris anonim. |
+| Nominal resmi, tanggal, periode, program, jenjang | Off-chain | Tampil di halaman Audit tanpa identitas penerima (keputusan desain untuk transparansi). |
+| Nominal yang dilaporkan diterima (laporan "tidak sesuai") | Off-chain | Hanya admin dan penerima yang melapor. |
 | Status verifikasi | Off-chain (`status`) dan on-chain (memo CONF) | Operasional dan bukti. |
 | Riwayat perubahan | Tabel `audit_log` (hanya di-insert oleh server) dan transaksi on-chain | Jejak audit. |
 | Percakapan dengan AI | Tidak disimpan. Hanya di memori browser dan dikirim ke Groq saat bertanya | Menghindari penyimpanan data tanya jawab pengguna. |
@@ -72,6 +74,9 @@ Prinsip: data pribadi dan data operasional tidak ditulis ke blockchain. Blockcha
 | Asset | Actor | Entry point | Threat | Impact | Mitigation | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | Data penerima (nama) | Publik, penerima lain | `loadAppData` | Mengakses data admin | Kebocoran data pribadi | `loadData` membatasi isi menurut peran di server | Tes integrasi "publik tidak melihat nama" lulus |
+| Data penerima lain (A ke B) | Penerima A, tamu | Respons `loadAppData`, DevTools, tombol Verifikasi | A membaca atau memverifikasi penuh distribusi B (ID, wallet, salt, hash, nominal yang B laporkan) | Kebocoran identitas dan laporan B | Penyaringan di server: baris anonim untuk selain admin dan pemilik. Verifikasi penuh hanya admin dan pemilik, atau pemegang tautan bukti yang dibagikan pemiliknya | Tes integrasi "penerima A tidak menerima… data B" dan pemeriksaan JSON di browser (bagian 6) |
+| Respons per peran | Proxy atau CDN bersama | Server function | Jawaban satu pengguna disajikan ke pengguna lain dari cache | Kebocoran lintas pengguna | `Cache-Control: private, no-store` pada `/_serverFn/` | Tes unit header |
+| Tautan bukti | Penebak | `getBuktiFn` | Menebak kode untuk membuka distribusi orang lain | Kebocoran data satu distribusi | Kode = salt 128-bit, di bagian `#` (tidak masuk log), galat seragam untuk id salah dan kode salah, batas 20 per menit per IP, distribusi yang belum tercatat tidak bisa dibuka | Tes integrasi dan uji browser |
 | Fungsi admin (catat, ubah, batal) | Penyerang tanpa sesi, penerima | Server function | Bypass peran lewat frontend | Data diubah tanpa hak | `requireRole` di server, bukan di UI | 5 endpoint tulis ditolak sebagai tamu (bagian 6) |
 | Status distribusi | Admin atau klien | `prepareDistribution` | Distribusi dicatat dua kali | Data tidak konsisten | Cek duplikat, indeks unik, validasi status saat finalisasi | Tes integrasi baru lulus |
 | Konfirmasi penerima | Admin | `finalizeConfirmation` | Admin mengonfirmasi atas nama penerima (T1) | Konfirmasi palsu | Penanda tangan harus wallet penerima terdaftar. Wallet admin tidak boleh jadi penerima (T2) | Tes integrasi lulus |
@@ -96,8 +101,12 @@ Prinsip: data pribadi dan data operasional tidak ditulis ke blockchain. Blockcha
 - [x] Perlindungan CSRF untuk server function.
 - [x] Header keamanan HTTP (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 - [x] Row Level Security aktif di Supabase (tanpa policy, akses hanya lewat server).
+- [x] Data disaring per peran DI SERVER: penerima A dan tamu tidak menerima ID, wallet, salt, hash, atau nominal laporan penerima B.
+- [x] Tautan bukti memakai kode 128-bit di bagian `#`, galat seragam, dan dibatasi laju.
+- [x] Respons server function tidak boleh disimpan cache bersama.
 - [x] Hanya devnet dan data dummy, tidak ada dana nyata.
 - [x] Batas permintaan AI per IP dan per peran.
+- [ ] Tautan bukti tidak bisa dicabut (kodenya adalah salt yang menjadi bagian hash). Penerima diperingatkan di layar.
 - [ ] Content-Security-Policy belum dipasang: wallet adapter memakai skrip inline sehingga perlu diuji bersama alur Phantom dulu.
 - [ ] Pembatas laju AI masih di memori per instance server (belum terdistribusi).
 - [ ] `GROQ_API_KEY` di Vercel masih bertipe Config. Disarankan Sensitive (peringatan "Needs Attention").
@@ -107,7 +116,7 @@ Prinsip: data pribadi dan data operasional tidak ditulis ke blockchain. Blockcha
 
 **Lingkungan:** Windows, Node 24, server dev lokal dengan Postgres uji (PGlite, Postgres berbasis WebAssembly), Groq asli, serta situs live di Vercel. Pengujian UI memakai browser bawaan dengan data contoh lokal.
 
-**Tes otomatis (`npm test`):** 43 lulus dan 12 dilewati tanpa database. Dengan database uji (`TEST_DATABASE_URL`): **54 lulus, 1 gagal**. Satu yang gagal (`program: admin menambah…`) adalah urutan nama program: skema memakai `clock_timestamp()` per baris dan jam PGlite tidak punya resolusi cukup sehingga urutannya seri. Itu perbedaan lingkungan PGlite, bukan bug aplikasi, dan tes ini sudah ada sebelum perubahan saya.
+**Tes otomatis (`npm test`):** 50 lulus dan 13 dilewati tanpa database. Dengan database uji (`TEST_DATABASE_URL`): **62 lulus, 1 gagal**. Satu yang gagal (`program: admin menambah…`) adalah urutan nama program: skema memakai `clock_timestamp()` per baris dan jam PGlite tidak punya resolusi cukup sehingga urutannya seri. Itu perbedaan lingkungan PGlite, bukan bug aplikasi, dan tes ini sudah ada sebelum perubahan saya. Satu tes lain (`token sesi`) ternyata kadang gagal acak (6,3% dari 10.000 tanda tangan uji) karena mengubah karakter terakhir base64url yang hanya membawa bit sisa; tesnya diperbaiki menjadi deterministik.
 
 > Peringatan: tes integrasi menjalankan `drop schema public cascade`. **Jangan** arahkan `TEST_DATABASE_URL` ke database Supabase yang asli.
 
@@ -139,11 +148,16 @@ Prinsip: data pribadi dan data operasional tidak ditulis ke blockchain. Blockcha
 | 7 | Memeriksa repository | Tidak ada secret | Pindai file yang akan di-commit: 0 kunci Groq, 0 URL database berisi password, 0 private key atau seed phrase. `.env` dan `.env.*` ada di `.gitignore` | Lulus |
 | 8 | Header keamanan | Header terpasang | `curl -I` menampilkan `x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy`, `permissions-policy` | Lulus |
 | 9 | Informasi tidak tersedia ke AI | Kalimat baku | "berapa gaji ketua admin program?" dijawab "Maaf, informasi tersebut belum tersedia dalam basis pengetahuan sistem." | Lulus |
+| 10 | Penerima A melihat data penerima B | A tidak menerima data B | Server function dipanggil sebagai tamu, penerima A, dan admin lalu JSON-nya dicari: tamu dan A **0** rahasia B bocor (ID, wallet, salt, hash, nominal laporan, nama). Baris B hanya berisi 11 kolom publik (`anonim`). Admin tetap melihat semuanya. Angka ringkasan identik untuk semua peran | Lulus |
+| 11 | A mengonfirmasi distribusi B | Ditolak | Tes integrasi: konfirmasi A atas record B ditolak "bukan milik wallet Anda" | Lulus |
+| 12 | Tautan bukti | Hanya kode yang benar | Kode benar membuka satu distribusi (tanpa nama), kode salah dan id tak ada menghasilkan pesan yang sama, distribusi pending tidak bisa dibuka. Mengganti kode di alamat langsung memuat ulang hasil | Lulus |
 
 ## 7. Daftar perbaikan yang dilakukan
 
 | Jenis | Temuan audit | Perbaikan | Berkas |
 | --- | --- | --- | --- |
+| Keamanan dan privasi | **Penerima A bisa melihat dan memverifikasi data penerima B**: `loadData` mengirim ID, wallet, salt, hash, dan nominal laporan semua penerima ke siapa pun. Penjaga halaman admin hanya di tampilan | Data disaring per peran di server (baris anonim, daftar penerima kosong untuk tamu, penerima hanya melihat dirinya). Verifikasi penuh hanya admin dan pemilik, tamu mendapat cek on-chain, plus **tautan bukti** yang dibagikan pemilik. Angka transparansi dihitung server. Halaman Hubungkan tidak lagi membuka daftar wallet terdaftar | `service.ts`, `verify.ts`, `audit.tsx`, `penerima.tsx`, `bukti.$id.tsx`, `connect.tsx` |
+| Keamanan | Respons data per peran bisa tersimpan di cache bersama | `Cache-Control: private, no-store` untuk server function | `securityHeaders.ts` |
 | Fungsional dan keamanan | Server tidak menolak distribusi ganda: satu penerima bisa dicatat dua kali untuk program dan periode yang sama. Ditemukan nyata di data: DIST-0010 dan DIST-0011 | Pemeriksaan duplikat di `prepareDistribution` dengan pesan yang mengarahkan admin (selesaikan atau batalkan dulu di Dashboard), plus indeks unik `distributions_periode_uniq`. Indeks dibuat toleran terhadap data ganda lama supaya `schema.sql` tetap aman dijalankan ulang | `service.ts`, `schema.sql`, `service.test.ts` |
 | Keamanan | Galat validasi zod membocorkan struktur skema ke klien (nama field dan tipe) | Validasi lewat pembungkus `valid()` dengan pesan aman | `fns.ts` |
 | Keamanan | Tidak ada header keamanan HTTP | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` di semua respons server | `securityHeaders.ts`, `server.ts` |
@@ -166,6 +180,8 @@ Alat: Claude Code (model Claude Sonnet 5.5) untuk membantu menulis kode dan doku
 | 27 Nov 2026 | Modul 6: audit dan perbaikan | Membaca PDF Modul 6 dan memperbaiki proyek | Cegah distribusi ganda, saringan input AI, header keamanan, pesan validasi aman | Tes integrasi (PGlite). Koreksi: tes menemukan pola injeksi yang lolos ("ignore all previous instructions") lalu diperbaiki. Indeks unik gagal di data ganda lama sehingga dibuat toleran |
 | 27 Nov 2026 | Redesain UI | Tampilan "anti slop AI" yang lebih bagus | Sistem desain "struk", beranda dan komponen baru | Uji visual desktop dan HP. Koreksi: bug angka beranda saat admin login ditemukan saat pengujian |
 | 27 Nov 2026 | Modul 7: pitch deck | Menyusun pitch deck 9 sampai 12 slide dari PDF Modul 7 | Deck HTML 12 slide (diekspor ke PDF), catatan presenter, daftar tanya jawab juri | Semua angka diambil dari data nyata dan bisa dibuktikan. Koreksi: nomor halaman tidak jalan, slide model bisnis meluap, dan ditambahkan slide model bisnis yang tadinya terlewat dari tujuan modul |
+
+| 5 Des 2026 | Privasi antar penerima | Penerima A tidak boleh memverifikasi milik B; sempurnakan web | Penyaringan data di server, jalur verifikasi on-chain, tautan bukti, halaman `/bukti` | Diuji dengan tes integrasi dan JSON nyata di browser. Koreksi: halaman bukti tidak memuat ulang saat hanya `#` berubah (ditemukan saat uji, diperbaiki), tes token yang kadang acak ikut diperbaiki |
 
 Data yang dikirim ke Groq: pertanyaan pengguna, catatan pengetahuan, dan hasil tool berupa hitungan. Tidak pernah nama penerima, wallet lengkap, atau kunci.
 

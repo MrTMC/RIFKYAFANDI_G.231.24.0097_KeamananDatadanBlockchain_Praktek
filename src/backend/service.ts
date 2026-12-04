@@ -10,11 +10,13 @@ import {
   normalizeProgramName,
   PROGRAM_NAME_RE,
   type AppData,
+  type BuktiData,
   type Distribution,
   type Jenjang,
   type Program,
   type ProgramInfo,
   type Recipient,
+  type Ringkasan,
   type Role,
   type Session,
   type Status,
@@ -139,6 +141,7 @@ type DistRow = {
   created_by: string;
   actual_amount: number | null;
   conf_signature: string | null;
+  jenjang: Jenjang;
 };
 
 const toRecipient = (r: RecipientRow, withName: boolean): Recipient => ({
@@ -149,53 +152,129 @@ const toRecipient = (r: RecipientRow, withName: boolean): Recipient => ({
   walletAddress: r.wallet,
   aktif: r.aktif,
 });
-const toDistribution = (d: DistRow): Distribution => ({
-  recordId: d.record_id,
-  recipientId: d.recipient_id,
-  program: d.program,
-  amount: Number(d.amount),
-  date: d.date,
-  period: d.period,
-  salt: d.salt,
-  hash: d.hash,
-  distSignature: d.dist_signature,
-  status: d.status,
-  createdBy: d.created_by,
-  ...(d.actual_amount != null ? { actualAmount: Number(d.actual_amount) } : {}),
-  ...(d.conf_signature ? { confSignature: d.conf_signature } : {}),
-});
+/**
+ * `penuh` = admin atau pemilik distribusi. Selain itu baris dikirim ANONIM: tanpa ID penerima,
+ * salt, hash, pembuat, dan nominal yang dilaporkan diterima. Pembatasan ini dilakukan di server,
+ * bukan di tampilan, karena apa pun yang terkirim ke browser bisa dibaca lewat DevTools.
+ */
+const toDistribution = (d: DistRow, penuh: boolean): Distribution => {
+  const umum = {
+    recordId: d.record_id,
+    program: d.program,
+    jenjang: d.jenjang,
+    amount: Number(d.amount),
+    date: d.date,
+    period: d.period,
+    distSignature: d.dist_signature,
+    status: d.status,
+    ...(d.conf_signature ? { confSignature: d.conf_signature } : {}),
+  };
+  if (!penuh) return { ...umum, recipientId: "anonim", anonim: true };
+  return {
+    ...umum,
+    recipientId: d.recipient_id,
+    salt: d.salt,
+    hash: d.hash,
+    createdBy: d.created_by,
+    ...(d.actual_amount != null ? { actualAmount: Number(d.actual_amount) } : {}),
+  };
+};
+
+/** Angka transparansi dari distribusi yang sudah tercatat (tanpa yang menunggu transaksi). */
+export function hitungRingkasan(
+  rows: { program: string; amount: number; status: Status }[],
+): Ringkasan {
+  const perStatus: Ringkasan["perStatus"] = {};
+  const perProgram = new Map<string, { jumlah: number; nominal: number }>();
+  let totalNominal = 0;
+  let jumlah = 0;
+  for (const r of rows) {
+    if (r.status === "MENUNGGU_CHAIN") continue;
+    jumlah += 1;
+    totalNominal += Number(r.amount);
+    perStatus[r.status] = (perStatus[r.status] ?? 0) + 1;
+    const p = perProgram.get(r.program) ?? { jumlah: 0, nominal: 0 };
+    p.jumlah += 1;
+    p.nominal += Number(r.amount);
+    perProgram.set(r.program, p);
+  }
+  return {
+    jumlah,
+    totalNominal,
+    perStatus,
+    perProgram: [...perProgram].map(([program, v]) => ({ program, ...v })),
+  };
+}
 
 const DIST_COLS = (sql: Sql) => sql`
-  record_id, recipient_id, program, amount::int as amount, date::text as date, period, salt, hash,
-  dist_signature, status, created_by, actual_amount::int as actual_amount, conf_signature`;
+  d.record_id, d.recipient_id, d.program, d.amount::int as amount, d.date::text as date, d.period,
+  d.salt, d.hash, d.dist_signature, d.status, d.created_by, d.actual_amount::int as actual_amount,
+  d.conf_signature, r.jenjang`;
 
 /**
- * Data sesuai peran:
- *  - publik  : distribusi yang sudah tercatat on-chain, penerima TANPA nama
- *  - penerima: + data dirinya sendiri (termasuk nama)
- *  - admin   : semua, termasuk nama & distribusi yang menunggu transaksi
+ * Data sesuai peran (pembatasan dilakukan DI SERVER):
+ *  - publik  : distribusi tercatat dalam bentuk anonim; tanpa daftar penerima
+ *  - penerima: miliknya sendiri lengkap (termasuk nama); distribusi penerima lain anonim
+ *  - admin   : semua lengkap, termasuk nama dan distribusi yang menunggu transaksi
+ * Semua peran menerima `ringkasan` (angka transparansi) yang dihitung server.
  */
 export async function loadData(sql: Sql, wallet: string | null): Promise<AppData> {
   const session = await resolveSession(sql, wallet);
   const admins = await adminWallets(sql);
   const programs = await listPrograms(sql);
   const isAdmin = session?.role === "admin";
-  const recRows = await sql<RecipientRow[]>`
-    select recipient_id, nama, jenjang, program, wallet, aktif from recipients order by recipient_id`;
+  const ownId = session?.role === "penerima" ? session.recipientId : null;
+  const recRows = isAdmin
+    ? await sql<RecipientRow[]>`
+        select recipient_id, nama, jenjang, program, wallet, aktif from recipients order by recipient_id`
+    : ownId
+      ? await sql<RecipientRow[]>`
+          select recipient_id, nama, jenjang, program, wallet, aktif from recipients
+          where recipient_id = ${ownId}`
+      : [];
   const distRows = isAdmin
-    ? await sql<DistRow[]>`select ${DIST_COLS(sql)} from distributions order by record_id`
-    : await sql<
-        DistRow[]
-      >`select ${DIST_COLS(sql)} from distributions where status <> 'MENUNGGU_CHAIN' order by record_id`;
+    ? await sql<DistRow[]>`
+        select ${DIST_COLS(sql)} from distributions d join recipients r using (recipient_id)
+        order by d.record_id`
+    : await sql<DistRow[]>`
+        select ${DIST_COLS(sql)} from distributions d join recipients r using (recipient_id)
+        where d.status <> 'MENUNGGU_CHAIN' order by d.record_id`;
   return {
     session,
     admins,
     programs,
-    recipients: recRows.map((r) =>
-      toRecipient(r, isAdmin || r.recipient_id === session?.recipientId),
-    ),
-    distributions: distRows.map(toDistribution),
+    recipients: recRows.map((r) => toRecipient(r, true)),
+    distributions: distRows.map((d) => toDistribution(d, isAdmin || d.recipient_id === ownId)),
+    ringkasan: hitungRingkasan(distRows),
   };
+}
+
+/** Perbandingan waktu-konstan untuk dua string (mencegah kebocoran lewat waktu respons). */
+function samaAman(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+/**
+ * Buka satu distribusi lewat TAUTAN BUKTI yang dibagikan pemiliknya. Kode bukti = salt distribusi
+ * (rahasia 128-bit yang hanya dipegang admin dan penerima pemilik). Siapa pun yang memegang
+ * kode boleh memverifikasi penuh distribusi itu; tanpa kode, tidak ada data yang dikirim.
+ * Pesan galat sengaja sama untuk id yang tidak ada dan kode yang salah (mencegah menebak id).
+ */
+export async function getBukti(sql: Sql, recordId: string, kode: string): Promise<BuktiData> {
+  const gagal = new UserError("Tautan bukti tidak valid atau sudah tidak berlaku.");
+  if (!RECORD_ID_RE.test(recordId) || !/^[0-9a-f]{32}$/.test(kode)) throw gagal;
+  const [d] = await sql<DistRow[]>`
+    select ${DIST_COLS(sql)} from distributions d join recipients r using (recipient_id)
+    where d.record_id = ${recordId} and d.status <> 'MENUNGGU_CHAIN'`;
+  if (!d || !samaAman(d.salt, kode)) throw gagal;
+  const [r] = await sql<{ wallet: string }[]>`
+    select wallet from recipients where recipient_id = ${d.recipient_id}`;
+  if (!r) throw gagal;
+  const { createdBy: _dibuang, ...distribution } = toDistribution(d, true);
+  return { distribution, walletPenerima: r.wallet, admins: await adminWallets(sql) };
 }
 
 // ------------------------------------------------------------------ program (admin)
