@@ -268,7 +268,7 @@ export const agentAiFn = createServerFn({ method: "POST" })
   .handler(({ data }) =>
     runAi(async () => {
       const { ai, groq, peran, recipientId, loadData } = await aiCtx();
-      return ai.jalankanAgent(
+      const hasil = await ai.jalankanAgent(
         {
           groq,
           loadData,
@@ -282,6 +282,8 @@ export const agentAiFn = createServerFn({ method: "POST" })
           recipientId,
         },
       );
+      // Ke browser hanya dikirim ringkasan manusiawi; nama alat dan JSON mentah tetap di server.
+      return { jawaban: hasil.jawaban, dasar: hasil.jejak.map(ai.ringkasJejak) };
     }),
   );
 

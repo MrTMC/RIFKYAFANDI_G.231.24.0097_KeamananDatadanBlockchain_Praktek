@@ -3,16 +3,9 @@ import { Bot, RotateCcw, Send, X } from "lucide-react";
 import { agentAiFn } from "@/backend/fns";
 import type { Role } from "@/lib/types";
 
-type Jejak = { tool: string; output: string };
-type Pesan = { dari: "user" | "ai"; teks: string; jejak?: Jejak[]; error?: boolean };
+type Pesan = { dari: "user" | "ai"; teks: string; dasar?: string[]; error?: boolean };
 
 const ID_RE = /DIST-\d{4,}/i;
-
-const LABEL_ALAT: Record<string, string> = {
-  ringkasan_data: "hitung data",
-  cek_bukti_onchain: "cek devnet",
-  cari_pengetahuan_lokal: "baca catatan",
-};
 
 const PERAN_UI: Record<Role, { label: string; sapa: string; saran: string[] }> = {
   publik: {
@@ -80,7 +73,7 @@ export function ChatWidget({ role }: { role: Role }) {
       const r = await agentAiFn({
         data: { pertanyaan: t, riwayat, ...(id ? { recordId: id } : {}) },
       });
-      setPesan((p) => [...p, { dari: "ai", teks: r.jawaban, jejak: r.jejak }]);
+      setPesan((p) => [...p, { dari: "ai", teks: r.jawaban, dasar: r.dasar }]);
     } catch (e) {
       setPesan((p) => [
         ...p,
@@ -166,20 +159,10 @@ export function ChatWidget({ role }: { role: Role }) {
                         : "bg-muted")
                   }
                 >
-                  {m.jejak && m.jejak.length > 0 && (
-                    <details className="mb-1 text-xs text-muted-foreground">
-                      <summary className="cursor-pointer">
-                        Si Bukti tadi:{" "}
-                        {[...new Set(m.jejak.map((j) => LABEL_ALAT[j.tool] ?? j.tool))].join(", ")}
-                      </summary>
-                      <ul className="mt-1 space-y-1">
-                        {m.jejak.map((j, k) => (
-                          <li key={k} className="break-all">
-                            {j.tool}: {j.output.slice(0, 160)}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
+                  {m.dasar && m.dasar.length > 0 && (
+                    <p className="mb-1 text-xs text-muted-foreground">
+                      Dasar jawaban: {[...new Set(m.dasar)].join(" · ")}
+                    </p>
                   )}
                   <p className="whitespace-pre-wrap break-words">{m.teks}</p>
                 </div>

@@ -3,11 +3,12 @@ import { computeHash } from "@/lib/hash";
 import type { AppData, Distribution } from "@/lib/types";
 import { bataniLaju } from "@/backend/ai/client";
 import { hitungRingkasan } from "@/backend/service";
-import { cariCatatan } from "@/backend/ai/pengetahuan";
+import { cariCatatan, susunKonteks } from "@/backend/ai/pengetahuan";
 import {
   BATAS_PER_MENIT,
   cekBuktiOnchain,
   jalankanAgent,
+  ringkasJejak,
   INFO_TIDAK_ADA,
   ringkasanData,
   saringInput,
@@ -365,5 +366,47 @@ describe("bataniLaju", () => {
     for (let i = 0; i < BATAS_PER_MENIT.publik; i++)
       expect(bataniLaju("publik:ip", now, BATAS_PER_MENIT.publik)).toBe(true);
     expect(bataniLaju("publik:ip", now, BATAS_PER_MENIT.publik)).toBe(false);
+  });
+});
+
+describe("ringkasJejak (yang dibaca pengguna di chat)", () => {
+  const j = (tool: string, o: unknown) => ({ tool, output: JSON.stringify(o) });
+
+  it("catatan pengetahuan: hanya id dan judul, tanpa nama alat dan JSON mentah", () => {
+    // persis keluaran yang sebelumnya tampil mentah di chat
+    const catatan = susunKonteks(cariCatatan("apa arti status tercatat"));
+    const teks = ringkasJejak(j("cari_pengetahuan_lokal", { catatan }));
+    expect(teks).toContain("AT-07 Status Tercatat");
+    expect(teks).toMatch(/^Catatan: /);
+    for (const bocor of ["{", "}", '"catatan"', "cari_pengetahuan_lokal", "sumber:", "istilah;"])
+      expect(teks).not.toContain(bocor);
+  });
+
+  it("ringkasan data dan cek devnet menjadi kalimat pendek", () => {
+    expect(ringkasJejak(j("ringkasan_data", { total_distribusi: 4, per_program: [] }))).toBe(
+      "Ringkasan data (4 distribusi)",
+    );
+    expect(
+      ringkasJejak(j("cek_bukti_onchain", { record_id: "DIST-0008", semua_lolos: true })),
+    ).toBe("Cek devnet DIST-0008: semua pemeriksaan lolos");
+    expect(
+      ringkasJejak(j("cek_bukti_onchain", { record_id: "DIST-0008", semua_lolos: false })),
+    ).toBe("Cek devnet DIST-0008: ada pemeriksaan yang gagal");
+    expect(ringkasJejak(j("cek_bukti_onchain", { record_id: "DIST-9999", ditemukan: false }))).toBe(
+      "Cek DIST-9999: tidak ditemukan",
+    );
+    expect(
+      ringkasJejak(j("cek_bukti_onchain", { record_id: "DIST-0010", tercatat_di_chain: false })),
+    ).toBe("Cek DIST-0010: belum tercatat di devnet");
+  });
+
+  it("galat alat dan keluaran rusak tidak membocorkan isi mentah", () => {
+    expect(ringkasJejak(j("ringkasan_data", { error: "Tool gagal dijalankan." }))).toBe(
+      "Pemeriksaan gagal dijalankan",
+    );
+    expect(ringkasJejak({ tool: "ringkasan_data", output: "bukan json {{" })).toBe(
+      "Langkah pemeriksaan",
+    );
+    expect(ringkasJejak(j("alat_baru", { rahasia: "x" }))).toBe("Langkah pemeriksaan");
   });
 });

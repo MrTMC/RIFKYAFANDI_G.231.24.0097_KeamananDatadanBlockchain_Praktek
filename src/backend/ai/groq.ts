@@ -15,6 +15,38 @@ export const MAKS_PUTARAN = 5;
 /** `output` = JSON string hasil tool (string agar aman diserialisasi ke browser). */
 export type JejakTool = { tool: string; output: string };
 
+/**
+ * Ringkasan satu langkah alat dalam bahasa manusia untuk ditampilkan di chat. Nama alat internal
+ * dan JSON mentah tidak untuk pengguna; `output` mentah tetap dipakai server dan tes.
+ */
+export function ringkasJejak(j: JejakTool): string {
+  let o: Record<string, unknown> = {};
+  try {
+    o = JSON.parse(j.output) as Record<string, unknown>;
+  } catch {
+    return "Langkah pemeriksaan";
+  }
+  if (typeof o["error"] === "string") return "Pemeriksaan gagal dijalankan";
+  if (j.tool === "cari_pengetahuan_lokal") {
+    const teks = String(o["catatan"] ?? "");
+    const catatan = [...teks.matchAll(/\[(AT-\d+)\] ([^\n(]+?) \(/g)].map((m) => `${m[1]} ${m[2]}`);
+    return catatan.length ? `Catatan: ${catatan.join(", ")}` : "Catatan: tidak ada yang cocok";
+  }
+  if (j.tool === "ringkasan_data") {
+    const n = o["total_distribusi"];
+    return typeof n === "number" ? `Ringkasan data (${n} distribusi)` : "Ringkasan data";
+  }
+  if (j.tool === "cek_bukti_onchain") {
+    const id = String(o["record_id"] ?? "");
+    if (o["ditemukan"] === false) return `Cek ${id}: tidak ditemukan`;
+    if (o["tercatat_di_chain"] === false) return `Cek ${id}: belum tercatat di devnet`;
+    return o["semua_lolos"] === true
+      ? `Cek devnet ${id}: semua pemeriksaan lolos`
+      : `Cek devnet ${id}: ada pemeriksaan yang gagal`;
+  }
+  return "Langkah pemeriksaan";
+}
+
 /** Batas permintaan AI per menit menurut peran (dihitung server dari sesi login). */
 export const BATAS_PER_MENIT: Record<Role, number> = { publik: 8, penerima: 15, admin: 30 };
 
